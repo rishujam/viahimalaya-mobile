@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -159,6 +161,20 @@ fun ExploreScreen(
     // to search only while no search was showing, so once "kedar" had gone out the
     // rest of "kedarkantha" was ignored until the box was emptied. Each keystroke
     // restarts this effect, which cancels the pending delay - that is the debounce.
+    // When a search's results land, put the keyboard away and take focus off the
+    // box, so the results are in view without pressing back. Keyed on the end of
+    // a search (true -> false), not on every recomposition while it is false.
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    var wasSearchLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isSearchLoading) {
+        if (wasSearchLoading && !state.isSearchLoading) {
+            keyboard?.hide()
+            focusManager.clearFocus()
+        }
+        wasSearchLoading = state.isSearchLoading
+    }
+
     val appliedQuery by rememberUpdatedState(state.searchQuery)
     LaunchedEffect(searchQuery) {
         val query = searchQuery.trim()
