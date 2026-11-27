@@ -1,7 +1,13 @@
 package com.via.himalaya.ui.components
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.mapbox.android.gestures.MoveGestureDetector
@@ -32,6 +38,9 @@ private val TRAIL_COLOR = Color(0xFF4285F4)
 private val OTHER_PATH_COLOR = Color(0xFF4285F4)
 private const val OTHER_PATH_OPACITY = 0.45
 
+/** One beat of the route hint's pulse on the other paths, there or back. */
+private const val HIGHLIGHT_PULSE_MS = 600
+
 /**
  * How near a path a tap counts as on it. A finger covers about this much, and a
  * thin line is hard to hit dead on.
@@ -53,6 +62,11 @@ private const val METRES_PER_DP_AT_ZOOM_0 = 78_271.517
  *
  * @param otherPathsGeoJson the sections the route does not use, drawn under the
  *   trail in a lighter line. Null draws none.
+ * @param highlightOtherPaths pulses those lighter paths brighter and thicker -
+ *   the one-time route hint, pointing out that they can be tapped.
+ * @param onMapReady fires once, the first time the map goes idle: style and
+ *   tiles drawn, camera settled. The route hint waits for it, so its few
+ *   seconds are not spent on a map still loading.
  * @param onMapTap fires for taps that no marker consumed, i.e. taps on bare map,
  *   with where it landed and how many metres around it count as a hit at the
  *   current zoom.
@@ -66,6 +80,8 @@ fun TrekMap(
     mapViewportState: MapViewportState,
     modifier: Modifier = Modifier,
     otherPathsGeoJson: String? = null,
+    highlightOtherPaths: Boolean = false,
+    onMapReady: () -> Unit = {},
     onMapTap: (point: Point, toleranceM: Double) -> Unit = { _, _ -> },
     onMapPan: () -> Unit = {},
     content: @Composable MapboxMapScope.() -> Unit = {}
@@ -74,6 +90,15 @@ fun TrekMap(
     trailSource.data = GeoJSONData(geoJson)
     val otherPathsSource = rememberGeoJsonSourceState(sourceId = "trek-other-paths-source")
     otherPathsSource.data = GeoJSONData(otherPathsGeoJson ?: EMPTY_COLLECTION)
+
+    // 0 = the usual light line, 1 = fully highlighted; pulses while highlighted.
+    val pulse by rememberInfiniteTransition(label = "other-paths-pulse").animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(HIGHLIGHT_PULSE_MS), RepeatMode.Reverse),
+        label = "other-paths-pulse"
+    )
+    val glow = if (highlightOtherPaths) pulse.toDouble() else 0.0
 
     // Frames the trek once its bounds arrive. rememberMapViewportState's own
     // initial-camera block runs on first composition, which is before the trek
@@ -126,7 +151,17 @@ fun TrekMap(
                 override fun onMoveEnd(detector: MoveGestureDetector) = Unit
             }
             mapView.gestures.addOnMoveListener(moveListener)
-            onDispose { mapView.gestures.removeOnMoveListener(moveListener) }
+            var ready = false
+            val idle = mapView.mapboxMap.subscribeMapIdle {
+                if (!ready) {
+                    ready = true
+                    onMapReady()
+                }
+            }
+            onDispose {
+                mapView.gestures.removeOnMoveListener(moveListener)
+                idle.cancel()
+            }
         }
 
         // Under the trail, so where a path leaves the route the route stays on top.
@@ -135,8 +170,8 @@ fun TrekMap(
             sourceState = otherPathsSource
         ) {
             lineColor = ColorValue(OTHER_PATH_COLOR)
-            lineOpacity = DoubleValue(OTHER_PATH_OPACITY)
-            lineWidth = DoubleValue(3.0)
+            lineOpacity = DoubleValue(OTHER_PATH_OPACITY + (1.0 - OTHER_PATH_OPACITY) * glow)
+            lineWidth = DoubleValue(3.0 + 4.0 * glow)
             lineJoin = LineJoinValue.ROUND
             lineCap = LineCapValue.ROUND
         }

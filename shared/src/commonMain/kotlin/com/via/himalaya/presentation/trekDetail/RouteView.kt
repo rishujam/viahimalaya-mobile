@@ -97,3 +97,19 @@ private fun feature(id: String?, line: List<List<Double>>) = buildJsonObject {
         put("coordinates", JsonArray(line.map { p -> JsonArray(p.map { JsonPrimitive(it) }) }))
     }
 }
+
+/**
+ * Where the one-time route hint puts its pin: the middle of the first path a tap
+ * would add to [steps] (a side trip or an alternative), preferring one that
+ * leaves the route itself over one hanging off another light path (a tap there
+ * adds both). Null when the trek has none - only the default - so there is
+ * nothing to hint at.
+ */
+fun routeHintPoint(network: RouteNetwork, steps: List<RouteStep>): List<Double>? {
+    val onRoute = network.nodes(steps).toSet()
+    val tappable = network.others(steps)
+        .filter { it.coords.size >= 2 && network.tap(steps, it.id) != null }
+    val pick = tappable.firstOrNull { it.from in onRoute || it.to in onRoute }
+        ?: tappable.firstOrNull()
+    return pick?.let { it.coords[it.coords.size / 2] }
+}

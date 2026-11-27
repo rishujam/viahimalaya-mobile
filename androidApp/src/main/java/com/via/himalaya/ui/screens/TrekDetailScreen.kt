@@ -103,6 +103,8 @@ import com.via.himalaya.presentation.addPoi.AddPoiUiState
 import com.via.himalaya.presentation.addPoi.AddPoiViewModel
 import com.via.himalaya.ui.components.AddPlaceButton
 import com.via.himalaya.ui.components.AreaPrompt
+import com.via.himalaya.ui.components.RouteHintPin
+import com.mapbox.maps.plugin.animation.MapAnimationOptions
 import com.via.himalaya.ui.components.AddPoiActions
 import com.via.himalaya.ui.components.AddPoiDialog
 import com.via.himalaya.ui.components.PoiLocationPicker
@@ -297,6 +299,8 @@ fun TrekDetailScreenRoot(
         },
         onStopHike = { viewModel.onEvent(TrekDetailScreenUIEvent.OnStopHike) },
         onAreaPromptGone = { viewModel.onEvent(TrekDetailScreenUIEvent.ClearAreaPrompt) },
+        onRouteHintShown = { viewModel.onEvent(TrekDetailScreenUIEvent.RouteHintShown) },
+        onRouteHintGone = { viewModel.onEvent(TrekDetailScreenUIEvent.ClearRouteHint) },
         onMapTap = { point, toleranceM ->
             viewModel.onEvent(
                 TrekDetailScreenUIEvent.OnMapTap(point.longitude(), point.latitude(), toleranceM)
@@ -359,6 +363,9 @@ fun TrekDetailScreenRoot(
     }
 }
 
+/** How long the map takes to glide to the route hint's pin. */
+private const val ROUTE_HINT_GLIDE_MS = 800L
+
 @Composable
 fun TrekDetailScreen(
     state: TrekDetailScreenUIState,
@@ -366,6 +373,8 @@ fun TrekDetailScreen(
     onStartHike: () -> Unit = {},
     onStopHike: () -> Unit = {},
     onAreaPromptGone: () -> Unit = {},
+    onRouteHintShown: () -> Unit = {},
+    onRouteHintGone: () -> Unit = {},
     onMapTap: (point: Point, toleranceM: Double) -> Unit = { _, _ -> },
     onDownloadHikeClick: () -> Unit,
     onPlanClick: () -> Unit = {},
@@ -445,6 +454,31 @@ fun TrekDetailScreen(
             val otherPathsGeoJson = remember(routeView.others) { sectionsGeoJson(routeView.others) }
             val boundingBox = state.trek?.boundingBox
 
+            // The one-time route hint. Skipped, and kept for next time, when the
+            // map opens zoomed in on the user at the trek start: the path it
+            // points at may be off screen. Saved as seen only once it shows.
+            val zoomedOnUser = state.isNearTrekStart &&
+                state.initialLocation is LocationResponse.Location
+            // It waits for the map to be drawn, and is saved as seen only then.
+            var mapReady by remember { mutableStateOf(false) }
+            val routeHint = state.routeHint
+                ?.takeIf { !isScrubbing && !addPoiState.isPicking }
+            LaunchedEffect(state.routeHint, zoomedOnUser, mapReady) {
+                val hint = state.routeHint ?: return@LaunchedEffect
+                if (zoomedOnUser) {
+                    onRouteHintGone()
+                } else if (mapReady) {
+                    // The path may be off screen (Kuari Pass opens near Dhak, its
+                    // side trips 4 km away): glide over to it, same zoom.
+                    mapViewportState.easeTo(
+                        CameraOptions.Builder().center(Point.fromLngLat(hint[0], hint[1])).build(),
+                        MapAnimationOptions.mapAnimationOptions { duration(ROUTE_HINT_GLIDE_MS) }
+                    )
+                    onRouteHintShown()
+                }
+            }
+            val showRouteHint = routeHint != null && !zoomedOnUser && mapReady
+
             geoJsonString.let {
                 LaunchedEffect(state.initialLocation, state.isNearTrekStart) {
                     if (state.isNearTrekStart && state.initialLocation is LocationResponse.Location) {
@@ -469,11 +503,14 @@ fun TrekDetailScreen(
                     // The other paths, lighter. A tap near one adds it to the
                     // route or swaps it in.
                     otherPathsGeoJson = otherPathsGeoJson,
+                    highlightOtherPaths = showRouteHint,
+                    onMapReady = { mapReady = true },
                     // A card anchored to a marker has to go when the map is
                     // tapped elsewhere, and when the marker slides out from
                     // under it on a pan.
                     onMapTap = { point, toleranceM ->
                         selectedPoi = null
+                        if (state.routeHint != null) onRouteHintGone()
                         if (!isScrubbing && !addPoiState.isPicking) onMapTap(point, toleranceM)
                     },
                     onMapPan = { selectedPoi = null }
@@ -499,6 +536,10 @@ fun TrekDetailScreen(
                                 iconImage = trekkerIcon
                             }
                         }
+                    }
+
+                    if (showRouteHint && routeHint != null) {
+                        RouteHintPin(point = routeHint, onGone = onRouteHintGone)
                     }
 
                     if (state.isNearTrekStart) {

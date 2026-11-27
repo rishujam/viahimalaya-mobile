@@ -2,6 +2,7 @@ package com.via.himalaya.presentation.trekDetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.via.himalaya.data.local.UserPreferences
 import com.via.himalaya.data.models.Loc
 import com.via.himalaya.data.models.NavigatorTrek
 import com.via.himalaya.data.models.Point
@@ -14,6 +15,7 @@ import com.via.himalaya.domain.SensorListener
 import com.via.himalaya.domain.model.Feature
 import com.via.himalaya.domain.model.LocationResponse
 import com.via.himalaya.domain.model.RouteNetwork
+import com.via.himalaya.domain.model.RouteStep
 import com.via.himalaya.domain.repo.AppConfigRepository
 import com.via.himalaya.domain.repo.TrekRepository
 import com.via.himalaya.util.Result
@@ -32,7 +34,8 @@ class TrekDetailViewModel(
     private val locationEmitter: LocationEmitter,
     private val sensorListener: SensorListener,
     private val authRepository: FirebaseAuthRepository,
-    private val appConfigRepository: AppConfigRepository
+    private val appConfigRepository: AppConfigRepository,
+    private val userPreferences: UserPreferences
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TrekDetailScreenUIState())
@@ -213,6 +216,14 @@ class TrekDetailViewModel(
                 )
             )
         }
+        offerRouteHint(network, default)
+    }
+
+    /** The one-time hint, if it has never shown and this trek has a path to add. */
+    private suspend fun offerRouteHint(network: RouteNetwork, steps: List<RouteStep>) {
+        if (userPreferences.isRouteHintShown()) return
+        val point = routeHintPoint(network, steps) ?: return
+        _state.update { it.copy(routeHint = point) }
     }
 
     /** A tap on the map, near a path: add it to the route or swap it in. */
@@ -364,6 +375,12 @@ class TrekDetailViewModel(
                 _state.update { it.copy(showAreaPrompt = false) }
             }
             is TrekDetailScreenUIEvent.OnMapTap -> onMapTap(event.lon, event.lat, event.toleranceM)
+            is TrekDetailScreenUIEvent.RouteHintShown -> {
+                viewModelScope.launch { userPreferences.setRouteHintShown() }
+            }
+            is TrekDetailScreenUIEvent.ClearRouteHint -> {
+                _state.update { it.copy(routeHint = null) }
+            }
         }
     }
 

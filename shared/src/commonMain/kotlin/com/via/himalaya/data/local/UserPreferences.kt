@@ -10,4 +10,13 @@ interface UserPreferences {
     suspend fun getAcceptedContentTerms(): String?
 
     suspend fun setAcceptedContentTerms(version: String)
+
+    /**
+     * Whether the one-time hint on the trek screen - "tap a lighter path to add
+     * it to your route" - has been shown. Once true it never shows again, on any
+     * trek (HANDOFF section 53 item 9).
+     */
+    suspend fun isRouteHintShown(): Boolean
+
+    suspend fun setRouteHintShown()
 }

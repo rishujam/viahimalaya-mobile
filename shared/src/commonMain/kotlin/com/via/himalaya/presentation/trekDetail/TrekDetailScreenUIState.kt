@@ -39,6 +39,13 @@ data class TrekDetailScreenUIState(
      * screen (ClearAreaPrompt) when the prompt has gone.
      */
     val showAreaPrompt: Boolean = false,
+    /**
+     * [lon, lat] for the one-time hint's pin - "tap to add this to your route" -
+     * or null. Set once the routes load, if the hint has never been shown and the
+     * trek has a path to add; cleared by ClearRouteHint. The screen may skip it
+     * (map zoomed in on the user); only RouteHintShown saves it as seen.
+     */
+    val routeHint: List<Double>? = null,
     val userEmail: String? = null,
     /** Remote switch (app config `features.planner`); starts at the in-app default. */
     val isPlannerEnabled: Boolean = Feature.PLANNER.default
