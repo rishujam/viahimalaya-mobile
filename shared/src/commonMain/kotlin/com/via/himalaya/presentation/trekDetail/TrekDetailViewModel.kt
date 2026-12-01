@@ -1,5 +1,7 @@
 package com.via.himalaya.presentation.trekDetail
 
+import com.via.himalaya.util.Constants
+import com.via.himalaya.domain.Tracker
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.via.himalaya.data.local.UserPreferences
@@ -35,7 +37,8 @@ class TrekDetailViewModel(
     private val sensorListener: SensorListener,
     private val authRepository: FirebaseAuthRepository,
     private val appConfigRepository: AppConfigRepository,
-    private val userPreferences: UserPreferences
+    private val userPreferences: UserPreferences,
+    private val tracker: Tracker
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TrekDetailScreenUIState())
@@ -58,7 +61,18 @@ class TrekDetailViewModel(
         }
     }
 
-    fun setInitialData(trekId: String) = viewModelScope.launch(Dispatchers.IO) {
+    /** trek_view is logged once per visit, not again on coming back from the planner. */
+    private var viewLogged = false
+
+    /**
+     * [source] is where the user came from (search, list, downloads), for the
+     * trek_view event; null from screens that are not a visit, like the planner.
+     */
+    fun setInitialData(trekId: String, source: String? = null) = viewModelScope.launch(Dispatchers.IO) {
+        if (source != null && !viewLogged) {
+            viewLogged = true
+            tracker.track(Constants.Events.TREK_VIEW, mapOf("trek_id" to trekId, "source" to source))
+        }
         launch {
             val user = authRepository.getCurrentUser()
             _state.update {
@@ -252,6 +266,10 @@ class TrekDetailViewModel(
     private fun startTrekking(trekId: String) {
         val line = _state.value.routeView?.line.orEmpty()
         if (line.isEmpty()) return
+        tracker.track(
+            Constants.Events.TREK_START,
+            mapOf("trek_id" to trekId, "in_area" to if (_state.value.isNearTrekStart) "yes" else "no")
+        )
         if (!_state.value.isNearTrekStart) {
             _state.update { it.copy(showAreaPrompt = true) }
             return
@@ -340,24 +358,31 @@ class TrekDetailViewModel(
             state.value.trek?.let { trek ->
                 val downloadedTreks = trekRepository.getDownloadedTreks().data
                 val downloadedTrekSize = downloadedTreks?.size
+                fun logClick(result: String) = tracker.track(
+                    Constants.Events.DOWNLOAD_CLICK, mapOf("trek_id" to trek.id, "result" to result)
+                )
                 when {
                     downloadedTreks?.any { it.id == trek.id } == true -> {
+                        logClick("already_downloaded")
                         _state.update {
                             it.copy(errorToast = "Trek is already downloaded")
                         }
                     }
 
                     downloadedTrekSize != null && downloadedTrekSize >= 3 -> {
+                        logClick("limit_reached")
                         _state.update {
                             it.copy(errorToast = "Maximum 3 treks can be downloaded. Please delete a trek to download more.")
                         }
                     }
 
                     else -> {
+                        logClick("started")
                         onValidationSuccess(trek)
                     }
                 }
             } ?: run {
+                tracker.track(Constants.Events.DOWNLOAD_CLICK, mapOf("result" to "not_loaded"))
                 _state.update {
                     it.copy(errorToast = "Trek details not present yet...")
                 }

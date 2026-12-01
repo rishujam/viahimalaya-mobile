@@ -2,11 +2,13 @@ package com.via.himalaya.presentation.explore
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.repo.AppConfigRepository
 import com.via.himalaya.domain.repo.AuthRepository
 import com.via.himalaya.domain.repo.FeedbackRepository
 import com.via.himalaya.domain.repo.TrekRepository
 import kotlinx.datetime.Clock
+import com.via.himalaya.util.Constants
 import com.via.himalaya.util.Result
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -21,7 +23,8 @@ class ExploreViewModel(
     private val trekRepository: TrekRepository,
     private val appConfigRepository: AppConfigRepository,
     private val feedbackRepository: FeedbackRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val tracker: Tracker
 ) : ViewModel() {
 
     companion object {
@@ -173,6 +176,17 @@ class ExploreViewModel(
         // it back as an error. A search replaced by a newer one must stop here,
         // not show "No treks found".
         currentCoroutineContext().ensureActive()
+        // Only a search that returned: the box already waits a second after the
+        // last key, and a newer search cancels this one before it gets here, so
+        // typing "brahmatal" logs one search, not nine. A search with no results
+        // is logged too: what people look for and we do not have.
+        tracker.track(
+            Constants.Events.SEARCH,
+            mapOf(
+                "search_term" to query.trim().lowercase().take(100),
+                "results" to ((result as? Result.Success)?.data?.size ?: 0).toString()
+            )
+        )
         if(result is Result.Success) {
             _state.update {
                 it.copy(

@@ -21,6 +21,20 @@ object Constants {
 
     object Events {
         const val API_ERROR = "api_error"
+
+        // The funnel: search -> trek_view -> download_click -> download_complete
+        // -> trek_start. Firebase stamps each with its time and the account id.
+        /** A search that returned. Firebase's own "search" event and search_term. */
+        const val SEARCH = "search"
+        /** A trek's detail screen opened; source = search | list | downloads. */
+        const val TREK_VIEW = "trek_view"
+        /** Download tapped; result = started | already_downloaded | limit_reached | not_loaded. */
+        const val DOWNLOAD_CLICK = "download_click"
+        /** The trek is on the phone, map tiles and all. */
+        const val DOWNLOAD_COMPLETE = "download_complete"
+        const val DOWNLOAD_FAILED = "download_failed"
+        /** Start Trek tapped, with location allowed; in_area = yes | no. */
+        const val TREK_START = "trek_start"
     }
 
 }

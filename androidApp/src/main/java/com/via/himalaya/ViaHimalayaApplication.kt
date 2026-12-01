@@ -72,7 +72,9 @@ class ViaHimalayaApplication : Application() {
             val user = authRepository.getCurrentUser()
             Log.d("ViaHimalaya", "Current user: $user")
             user?.let {
-                tracker.setUser(user.email)
+                // The account id, not the email: an email must never be the
+                // Analytics user id (HANDOFF 44). Look it up in Firebase Auth.
+                tracker.setUser(user.uid.ifBlank { null })
             }
             tracker.track(
                 "app_started",

@@ -133,6 +133,8 @@ private val MAP_BOTTOM_PADDING = 64.dp
 fun TrekDetailScreenRoot(
     viewModel: TrekDetailViewModel,
     trekId: String,
+    /** Where the user came from, for the trek_view event. */
+    source: String? = null,
     onBackClick: () -> Unit = {},
     onPlanClick: () -> Unit = {},
     addPoiViewModel: AddPoiViewModel = koinViewModel()
@@ -197,7 +199,7 @@ fun TrekDetailScreenRoot(
 
     LaunchedEffect(Unit) {
         println("$TAG, calling initial data setup onetime")
-        viewModel.setInitialData(trekId)
+        viewModel.setInitialData(trekId, source)
         if(PermissionUtil.hasLocationPermission(context)) {
             println("$TAG, has location permission getting initial location")
             viewModel.getInitialLocation()

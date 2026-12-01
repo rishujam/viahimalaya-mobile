@@ -211,8 +211,9 @@ fun ViaHimalayaApp(
                         val viewModel = koinViewModel<ExploreViewModel>()
                         ExploreScreenRoot(
                             onTrekClicked = { trek ->
+                                val source = if (viewModel.state.value.isSearching) "search" else "list"
                                 navController.navigate(
-                                    Route.TrekDetail(trek.id)
+                                    Route.TrekDetail(trek.id, source)
                                 )
                             },
                             viewModel = viewModel
@@ -245,6 +246,7 @@ fun ViaHimalayaApp(
                         TrekDetailScreenRoot(
                             viewModel,
                             args.trekId,
+                            source = args.source,
                             onBackClick = { navController.navigateUp() },
                             onPlanClick = {
                                 navController.navigate(
@@ -273,7 +275,7 @@ fun ViaHimalayaApp(
                             viewModel = viewModel,
                             onTrekClicked = { trek ->
                                 navController.navigate(
-                                    Route.TrekDetail(trek.id)
+                                    Route.TrekDetail(trek.id, "downloads")
                                 )
                             },
                             onDeleteTrek = { trek ->

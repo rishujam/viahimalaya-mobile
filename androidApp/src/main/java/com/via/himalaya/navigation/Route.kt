@@ -11,7 +11,11 @@ sealed interface Route {
     data object Explore : Route
 
     @Serializable
-    data class TrekDetail(val trekId: String) : Route
+    data class TrekDetail(
+        val trekId: String,
+        /** Where the user came from, for the trek_view event: search | list | downloads. */
+        val source: String = "list"
+    ) : Route
 
     /**
      * Multi-day planning for a trek. Carries the same argument as [TrekDetail]

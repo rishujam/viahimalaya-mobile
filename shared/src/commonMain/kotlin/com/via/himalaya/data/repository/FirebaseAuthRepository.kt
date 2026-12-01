@@ -25,6 +25,7 @@ class FirebaseAuthRepository(
             val credential = GoogleAuthProvider.credential(idToken = idToken, accessToken = null)
             val user = auth.signInWithCredential(credential).user
                 ?: return Result.Error("Google sign-in returned no user.", -1)
+            tracker.setUser(user.uid)
             Result.Success(user.toUserProfile())
         } catch (e: Exception) {
             tracker.track(Constants.Events.API_ERROR, mapOf("error" to e.message.toString()))
@@ -34,6 +35,7 @@ class FirebaseAuthRepository(
 
     override suspend fun signOut() {
         auth.signOut()
+        tracker.setUser(null)
     }
 
     /**
@@ -55,6 +57,7 @@ class FirebaseAuthRepository(
     override suspend fun getCurrentUser(): UserProfile? {
         val user = auth.currentUser ?: return null
         return UserProfile(
+            uid = user.uid,
             email = user.email.orEmpty(),
             name = user.displayName,
             photoUrl = user.photoURL.orEmpty()
@@ -74,6 +77,7 @@ class FirebaseAuthRepository(
 }
 
 private fun FirebaseUser.toUserProfile(): UserProfile = UserProfile(
+    uid = uid,
     email = email.orEmpty(),
     name = displayName.orEmpty(),
     photoUrl = photoURL.orEmpty()

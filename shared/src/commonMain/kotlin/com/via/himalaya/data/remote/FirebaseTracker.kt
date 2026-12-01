@@ -11,7 +11,7 @@ class FirebaseTracker(
         tracker.logEvent(name = event, params)
     }
 
-    override fun setUser(userId: String) {
+    override fun setUser(userId: String?) {
         tracker.setUserId(userId)
     }
 }

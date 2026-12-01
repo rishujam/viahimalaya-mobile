@@ -12,7 +12,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.via.himalaya.MainActivity
 import com.via.himalaya.R
+import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.repo.TrekRepository
+import com.via.himalaya.util.Constants
 import com.via.himalaya.util.Result
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +26,7 @@ import org.koin.android.ext.android.inject
 class TrekDownloadService : Service() {
 
     private val trekRepository: TrekRepository by inject()
+    private val tracker: Tracker by inject()
     private val serviceScope = CoroutineScope(Dispatchers.IO + Job())
     private var downloadJob: Job? = null
     
@@ -68,6 +71,7 @@ class TrekDownloadService : Service() {
             try {
                 downloadTrek(trekId, trekName)
             } catch (e: Exception) {
+                trackFailed(trekId, e.message)
                 updateNotification(trekName, -1, "Download failed: ${e.message}")
                 stopSelf()
             }
@@ -78,7 +82,9 @@ class TrekDownloadService : Service() {
 
     private suspend fun downloadTrek(trekId: String, trekName: String) {
         val trekResult = trekRepository.getTrek(trekId)
+        val startedAt = System.currentTimeMillis()
         if (trekResult !is Result.Success || trekResult.data == null) {
+            trackFailed(trekId, trekResult.message ?: "trek details")
             updateNotification(trekName, -1, "Failed to fetch trek details")
             stopSelf()
             return
@@ -86,18 +92,36 @@ class TrekDownloadService : Service() {
         val trek = trekResult.data
         trek?.let {
             // Download trek offline with progress updates
-            trekRepository.downloadTrekOffline(trek) { progress ->
+            val result = trekRepository.downloadTrekOffline(trek) { progress ->
                 val progressPercent = (progress * 100).toInt()
                 updateNotification(trekName, progressPercent, "Downloading...")
             }
-            // Download complete
-            updateNotification(trekName, 100, "Download complete!")
+            // It used to say "Download complete!" whatever came back.
+            if (result is Result.Success) {
+                tracker.track(
+                    Constants.Events.DOWNLOAD_COMPLETE,
+                    mapOf(
+                        "trek_id" to trekId,
+                        "seconds" to ((System.currentTimeMillis() - startedAt) / 1000).toString()
+                    )
+                )
+                updateNotification(trekName, 100, "Download complete!")
+            } else {
+                trackFailed(trekId, result.message)
+                updateNotification(trekName, -1, "Download failed: ${result.message ?: "please try again"}")
+            }
 
         }
         // Stop service after a short delay
         delay(1000)
         stopSelf()
     }
+
+    private fun trackFailed(trekId: String, reason: String?) = tracker.track(
+        Constants.Events.DOWNLOAD_FAILED,
+        // Firebase caps a parameter value at 100 characters.
+        mapOf("trek_id" to trekId, "reason" to (reason ?: "unknown").take(100))
+    )
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
