@@ -32,7 +32,20 @@ data class TrekRoutes(
      * app reads POIs from here alone; the separate POI file on R2 is kept only
      * for app versions from before routes.
      */
-    val pois: List<RoutePoi> = emptyList()
+    val pois: List<RoutePoi> = emptyList(),
+    /** A notice shown above the trek's info sheet, e.g. that the trail is roughly mapped. */
+    val message: RouteMessage? = null
+)
+
+/**
+ * A notice about the whole trek, written per trek in scripts/derive_trek.py. The
+ * screen shows it each time the trek is opened, with a close button.
+ */
+@Serializable
+data class RouteMessage(
+    /** Picks the icon: "warning", or anything else for an info icon. */
+    val type: String,
+    val value: String
 )
 
 /** A junction, a dead end, or the start or end of the default route. */

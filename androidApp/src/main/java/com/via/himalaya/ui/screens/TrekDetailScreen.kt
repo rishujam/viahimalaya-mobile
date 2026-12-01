@@ -8,6 +8,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.runtime.key
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
+import com.mapbox.maps.extension.compose.annotation.generated.PointAnnotationGroup
+import com.mapbox.maps.plugin.annotation.generated.PointAnnotationOptions
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import com.via.himalaya.domain.model.RouteMessage
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.rotate
 import android.Manifest
@@ -410,6 +419,17 @@ fun TrekDetailScreen(
     )
     val sheetHeight = with(LocalDensity.current) { sheetHeightPx.toDp() }
 
+    // The trek's notice from its routes file (e.g. "only roughly mapped"), shown
+    // just above the sheet each time the trek is opened, until closed. Kept closed
+    // across rotation, back on the next visit. The slider and the Add-a-place
+    // button sit above it, so it is measured like the sheet.
+    val trekMessage = state.network?.routes?.message
+    var isMessageClosed by rememberSaveable(state.trek?.id) { mutableStateOf(false) }
+    var messageHeightPx by remember { mutableIntStateOf(0) }
+    val showMessage = trekMessage != null && !isMessageClosed && !addPoiState.isPicking
+    val aboveSheet = sheetHeight +
+        if (showMessage) with(LocalDensity.current) { messageHeightPx.toDp() } else 0.dp
+
     // Hoisted out of the map block so the elevation slider can drive the camera
     // too. Bounds framing lives inside TrekMap, which every screen shares.
     val mapViewportState = rememberMapViewportState()
@@ -518,24 +538,33 @@ fun TrekDetailScreen(
                     // Scrubbing and browsing are mutually exclusive: leaving the
                     // pins up would bury the trekker among them, and the whole
                     // point of the gesture is to follow one marker.
-                    if (!isScrubbing) {
-                        PoiMarkers(
-                            pois = state.pois,
-                            offRouteIds = state.offRoutePoiIds,
-                            onPoiClick = { selectedPoi = it }
-                        )
-                    } else {
-                        elevationPoints.getOrNull(elevationIndex)?.let { point ->
-                            val trekkerIcon = rememberIconImage(
-                                key = "trekker",
-                                painter = painterResource(R.drawable.ic_trekker)
+                    // Hidden, not removed: taking 1,280 markers (Annapurna Circuit)
+                    // off the map and putting them back on each drag froze the app.
+                    PoiMarkers(
+                        pois = state.pois,
+                        offRouteIds = state.offRoutePoiIds,
+                        hidden = isScrubbing,
+                        onPoiClick = { selectedPoi = it }
+                    )
+                    // The trekker while scrubbing. Always on the map, as a group that
+                    // holds the one point or none: a PointAnnotation made a new layer
+                    // each time a drag started and dropped it each time one ended.
+                    val trekkerIcon = remember {
+                        ContextCompat.getDrawable(context, R.drawable.ic_trekker)!!.toBitmap()
+                    }
+                    val trekker = elevationPoints.getOrNull(elevationIndex)
+                        ?.takeIf { isScrubbing }
+                        ?.let { point ->
+                            listOf(
+                                PointAnnotationOptions()
+                                    .withPoint(Point.fromLngLat(point.lon, point.lat))
+                                    .withIconImage(trekkerIcon)
                             )
-                            PointAnnotation(
-                                point = Point.fromLngLat(point.lon, point.lat)
-                            ) {
-                                iconImage = trekkerIcon
-                            }
                         }
+                        .orEmpty()
+                    PointAnnotationGroup(annotations = trekker) {
+                        iconAllowOverlap = true
+                        iconIgnorePlacement = true
                     }
 
                     if (showRouteHint && routeHint != null) {
@@ -595,7 +624,7 @@ fun TrekDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 24.dp, bottom = sheetHeight + 8.dp, end = 4.dp),
+                    .padding(top = 24.dp, bottom = aboveSheet + 8.dp, end = 4.dp),
                 contentAlignment = Alignment.TopEnd
             ) {
                 ElevationSlider(
@@ -791,6 +820,23 @@ fun TrekDetailScreen(
             }
         }
         
+        if (showMessage) trekMessage?.let { trekMessage ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = sheetHeight),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                TrekMessageBanner(
+                    message = trekMessage,
+                    onClose = { isMessageClosed = true },
+                    modifier = Modifier
+                        .onSizeChanged { messageHeightPx = it.height }
+                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                )
+            }
+        }
+
         // "Add a place" sits just above the sheet, on the side the elevation
         // slider is not. Waits for the trek: without its bounds there is no
         // trekking area to check a location against.
@@ -798,7 +844,7 @@ fun TrekDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 16.dp, bottom = sheetHeight + 12.dp),
+                    .padding(start = 16.dp, bottom = aboveSheet + 12.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
                 AddPlaceButton(
@@ -892,28 +938,57 @@ internal fun poiIconRes(category: String): Int = when (category) {
 private fun MapboxMapScope.PoiMarkers(
     pois: List<TrekPoi>,
     offRouteIds: Set<String> = emptySet(),
+    /** While the elevation slider is dragged: invisible and not tappable. */
+    hidden: Boolean = false,
     onPoiClick: (TrekPoi) -> Unit
 ) {
     if (pois.isEmpty()) return
+    val context = LocalContext.current
 
-    PoiCategory.DRAW_ORDER.forEach { category ->
-        val inCategory = pois.filter { it.category == category }
-        if (inCategory.isEmpty()) return@forEach
+    // One annotation group - one map layer - per category and on/off route,
+    // rather than one per POI: a POI is a feature in its group's source. A tap
+    // comes back as the annotation, so its point finds the POI again.
+    val byPoint = remember(pois) { pois.associateBy { it.lon to it.lat } }
+    val groups = remember(pois, offRouteIds) {
+        // Faded ones first, so the route's own draw on top of them.
+        listOf(false, true).flatMap { onRoute ->
+            PoiCategory.DRAW_ORDER.map { category ->
+                Triple(category, onRoute, pois.filter {
+                    it.category == category && (it.isOnRoute && it.id !in offRouteIds) == onRoute
+                })
+            }
+        }.filter { it.third.isNotEmpty() }
+    }
 
-        val icon = rememberIconImage(
-            key = category,
-            painter = painterResource(poiIconRes(category))
-        )
-
-        inCategory.forEach { poi ->
-            PointAnnotation(point = Point.fromLngLat(poi.lon, poi.lat)) {
-                iconImage = icon
+    groups.forEach { (category, onRoute, inGroup) ->
+        val icon = remember(category) {
+            ContextCompat.getDrawable(context, poiIconRes(category))!!.toBitmap()
+        }
+        val options = remember(inGroup, icon) {
+            inGroup.map {
+                PointAnnotationOptions()
+                    .withPoint(Point.fromLngLat(it.lon, it.lat))
+                    .withIconImage(icon)
+            }
+        }
+        key(category, onRoute) {
+            PointAnnotationGroup(annotations = options) {
+                // Every POI shows, as when each was its own annotation: a group
+                // is one symbol layer, which would otherwise hide icons that touch.
+                iconAllowOverlap = true
+                iconIgnorePlacement = true
+                interactionsState.onClicked { annotation ->
+                    if (hidden) return@onClicked false
+                    val point = annotation.point
+                    byPoint[point.longitude() to point.latitude()]?.let(onPoiClick)
+                    true
+                }
                 // Things beyond the trailhead, or beside a path the route does not
                 // take, are context, not part of the walk.
-                iconOpacity = if (poi.isOnRoute && poi.id !in offRouteIds) 1.0 else 0.55
-                interactionsState.onClicked {
-                    onPoiClick(poi)
-                    true
+                iconOpacity = when {
+                    hidden -> 0.0
+                    onRoute -> 1.0
+                    else -> 0.55
                 }
             }
         }
@@ -1050,3 +1125,55 @@ private fun openDetailsLink(context: Context, url: String) {
 }
 
 private const val SHEET_ANIM_MS = 220
+
+/** The trek warning's background (amber), and its text and icons. */
+private val WarningYellow = Color(0xFFFFE08A)
+private val OnWarningYellow = Color(0xFF3D2E00)
+
+/**
+ * The trek's notice: an icon picked by [RouteMessage.type] ("warning", or info for
+ * any other), the text, and a close button.
+ */
+@Composable
+private fun TrekMessageBanner(
+    message: RouteMessage,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isWarning = message.type.equals("warning", ignoreCase = true)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (isWarning) WarningYellow
+                else MaterialTheme.colorScheme.secondaryContainer
+            )
+            .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Dark text on the yellow in both themes: yellow does not darken well.
+        val content = if (isWarning) OnWarningYellow
+        else MaterialTheme.colorScheme.onSecondaryContainer
+        Icon(
+            imageVector = if (isWarning) Icons.Filled.Warning else Icons.Filled.Info,
+            contentDescription = if (isWarning) "Warning" else "Info",
+            tint = content,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            modifier = Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
+            text = message.value,
+            fontSize = 13.sp,
+            color = content
+        )
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Close",
+                tint = content,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
