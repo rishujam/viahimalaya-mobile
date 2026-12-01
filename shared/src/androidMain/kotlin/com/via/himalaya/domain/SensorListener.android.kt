@@ -79,16 +79,24 @@ class AndroidSensorListener(
 
     override fun startListening() {
         if(isListening) return
-        sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)
-        sensorManager.registerListener(this, gyroscope, SensorManager.SENSOR_DELAY_NORMAL)
-        sensorManager.registerListener(this, magnetometer, SensorManager.SENSOR_DELAY_NORMAL)
-        sensorManager.registerListener(this, pressureSensor, SensorManager.SENSOR_DELAY_NORMAL)
+        // Only the latest value is read, once per GPS fix (5-10 s apart at best),
+        // so one sample a second is plenty, and batching lets the sensor hub hold
+        // them for up to 10 s instead of waking the CPU for each. It was
+        // SENSOR_DELAY_NORMAL: about five samples a second from each of four sensors.
+        listOf(accelerometer, gyroscope, magnetometer, pressureSensor).forEach { sensor ->
+            sensor?.let { sensorManager.registerListener(this, it, SAMPLING_US, MAX_LATENCY_US) }
+        }
         isListening = true
     }
 
     override fun stopListening() {
         if(!isListening) return
         sensorManager.unregisterListener(this)
+        // It was never reset, so a second hike in the same run got no sensors.
+        isListening = false
     }
 
 }
+
+private const val SAMPLING_US = 1_000_000
+private const val MAX_LATENCY_US = 10_000_000

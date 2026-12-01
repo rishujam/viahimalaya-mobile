@@ -107,6 +107,10 @@ class AndroidLocationEmitter(
             10000L // Update interval: 10 seconds
         ).apply {
             setMinUpdateIntervalMillis(5000L) // Fastest update interval: 5 seconds
+            // Nothing new until the trekker has moved 10 m: at a lunch stop or in a
+            // lodge this used to deliver - and store - a fix every 5-10 seconds
+            // (75% of the recorded ABC points had speed 0, HANDOFF 53 item 13).
+            setMinUpdateDistanceMeters(MIN_MOVE_M)
             setWaitForAccurateLocation(false)
         }.build()
 
@@ -170,3 +174,6 @@ class AndroidLocationEmitter(
         )
     }
 }
+
+/** The live stream skips fixes until the user has moved this far. */
+private const val MIN_MOVE_M = 10f

@@ -1,5 +1,7 @@
 package com.via.himalaya.presentation.trekDetail
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineScope
 import com.via.himalaya.util.Constants
 import com.via.himalaya.domain.Tracker
 import androidx.lifecycle.ViewModel
@@ -291,6 +293,8 @@ class TrekDetailViewModel(
             )
         }
         locationJob?.cancel()
+        flushPointsNow()
+        recordingId = navigatorTrekId
         locationJob = viewModelScope.launch {
             locationEmitter.getLiveLocationStream().collect { location ->
                 _state.update {
@@ -309,10 +313,7 @@ class TrekDetailViewModel(
                     magnetometerZ = sensorData.magnetometer?.getOrNull(2)?.toDouble(),
                     pressure = sensorData.pressure?.toDouble()
                 )
-                trekRepository.updateNavigatorTrek(
-                    navigatorTrekId,
-                    listOf(
-                        Point(
+                pendingPoints += Point(
                             lat = location.lat,
                             lon = location.lon,
                             altBaro = sensorData.altBaro?.toDouble(),
@@ -325,9 +326,39 @@ class TrekDetailViewModel(
                             speed = location.speed,
                             bearing = location.bearing
                         )
-                    )
-                )
+                if (pendingPoints.size >= POINTS_PER_WRITE) flushPoints()
             }
+        }
+    }
+
+    /**
+     * Points not yet on the phone's database. Each write rewrites the whole hike
+     * (the points are one column of its row), so they go in batches of
+     * [POINTS_PER_WRITE] rather than one write per fix; stop and leaving the
+     * screen write the rest. A crash loses at most that many.
+     */
+    private val pendingPoints = mutableListOf<Point>()
+    private var recordingId: String? = null
+
+    /** Takes the pending points, on the caller's thread, so none is added mid-copy. */
+    private fun takePending(): Pair<String, List<Point>>? {
+        val id = recordingId ?: return null
+        if (pendingPoints.isEmpty()) return null
+        val batch = pendingPoints.toList()
+        pendingPoints.clear()
+        return id to batch
+    }
+
+    private suspend fun flushPoints() {
+        val (id, batch) = takePending() ?: return
+        trekRepository.updateNavigatorTrek(id, batch)
+    }
+
+    /** Write what is pending outside viewModelScope, which is cancelled on clear. */
+    private fun flushPointsNow() {
+        val (id, batch) = takePending() ?: return
+        CoroutineScope(Dispatchers.IO + NonCancellable).launch {
+            trekRepository.updateNavigatorTrek(id, batch)
         }
     }
 
@@ -345,6 +376,10 @@ class TrekDetailViewModel(
     private fun stopTrekking() {
         locationJob?.cancel()
         locationJob = null
+        flushPointsNow()
+        // The sensors were started on Start and never stopped: they ran on after
+        // Stop, and after leaving the screen, until Android killed the app.
+        sensorListener.stopListening()
         _state.update {
             it.copy(
                 isTrekking = false,
@@ -412,6 +447,11 @@ class TrekDetailViewModel(
     override fun onCleared() {
         super.onCleared()
         locationJob?.cancel()
+        flushPointsNow()
+        sensorListener.stopListening()
     }
 
 }
+
+/** Fixes held in memory before one write to the phone's database. */
+private const val POINTS_PER_WRITE = 6
