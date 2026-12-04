@@ -73,8 +73,15 @@ data class RouteSection(
     /** Every 100 m: [lat, lon, metres, km from this section's start]. */
     val profile: List<List<Double>> = emptyList(),
     /** Hand-written remark, e.g. that a path is only open in summer. */
-    val note: String? = null
-)
+    val note: String? = null,
+    /**
+     * How well OSM draws it: 1 good, 0 roughly mapped (2+ steps over 150 m within
+     * 1 km), drawn yellow. Files from before 2026-12-05 have none: good.
+     */
+    val quality: Int = 1
+) {
+    val isRough: Boolean get() = quality < 1
+}
 
 /**
  * One POI. The same fields as the POI file's records (see TrekPoi), except that

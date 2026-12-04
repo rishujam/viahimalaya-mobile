@@ -473,7 +473,9 @@ fun TrekDetailScreen(
 
         if (routeView != null && state.trek != null) {
             val geoJsonString = remember(routeView.line) { lineGeoJson(routeView.line) }
-            val otherPathsGeoJson = remember(routeView.others) { sectionsGeoJson(routeView.others) }
+            val otherPathsGeoJson = remember(routeView.others) { sectionsGeoJson(routeView.others, rough = false) }
+            val roughOtherPathsGeoJson = remember(routeView.others) { sectionsGeoJson(routeView.others, rough = true) }
+            val roughGeoJson = remember(routeView.roughSections) { sectionsGeoJson(routeView.roughSections) }
             val boundingBox = state.trek?.boundingBox
 
             // The one-time route hint. Skipped, and kept for next time, when the
@@ -525,6 +527,8 @@ fun TrekDetailScreen(
                     // The other paths, lighter. A tap near one adds it to the
                     // route or swaps it in.
                     otherPathsGeoJson = otherPathsGeoJson,
+                    roughGeoJson = roughGeoJson,
+                    roughOtherPathsGeoJson = roughOtherPathsGeoJson,
                     highlightOtherPaths = showRouteHint,
                     onMapReady = { mapReady = true },
                     // A card anchored to a marker has to go when the map is

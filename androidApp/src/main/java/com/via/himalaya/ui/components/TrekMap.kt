@@ -37,6 +37,8 @@ private val TRAIL_COLOR = Color(0xFF4285F4)
 /** The paths the route does not use: the same blue, thinner and see-through. */
 private val OTHER_PATH_COLOR = Color(0xFF4285F4)
 private const val OTHER_PATH_OPACITY = 0.45
+// Roughly mapped sections (quality 0 in the routes file), on and off the route.
+private val ROUGH_COLOR = Color(0xFFFFC107)
 
 /** One beat of the route hint's pulse on the other paths, there or back. */
 private const val HIGHLIGHT_PULSE_MS = 600
@@ -62,6 +64,10 @@ private const val METRES_PER_DP_AT_ZOOM_0 = 78_271.517
  *
  * @param otherPathsGeoJson the sections the route does not use, drawn under the
  *   trail in a lighter line. Null draws none.
+ * @param roughGeoJson the route's roughly mapped sections, drawn yellow over the
+ *   trail. Null draws none.
+ * @param roughOtherPathsGeoJson the same for the lighter paths: the roughly mapped
+ *   ones among them, drawn yellow instead of light blue.
  * @param highlightOtherPaths pulses those lighter paths brighter and thicker -
  *   the one-time route hint, pointing out that they can be tapped.
  * @param onMapReady fires once, the first time the map goes idle: style and
@@ -80,6 +86,8 @@ fun TrekMap(
     mapViewportState: MapViewportState,
     modifier: Modifier = Modifier,
     otherPathsGeoJson: String? = null,
+    roughGeoJson: String? = null,
+    roughOtherPathsGeoJson: String? = null,
     highlightOtherPaths: Boolean = false,
     onMapReady: () -> Unit = {},
     onMapTap: (point: Point, toleranceM: Double) -> Unit = { _, _ -> },
@@ -90,6 +98,10 @@ fun TrekMap(
     trailSource.data = GeoJSONData(geoJson)
     val otherPathsSource = rememberGeoJsonSourceState(sourceId = "trek-other-paths-source")
     otherPathsSource.data = GeoJSONData(otherPathsGeoJson ?: EMPTY_COLLECTION)
+    val roughSource = rememberGeoJsonSourceState(sourceId = "trek-rough-source")
+    roughSource.data = GeoJSONData(roughGeoJson ?: EMPTY_COLLECTION)
+    val roughOtherPathsSource = rememberGeoJsonSourceState(sourceId = "trek-rough-other-paths-source")
+    roughOtherPathsSource.data = GeoJSONData(roughOtherPathsGeoJson ?: EMPTY_COLLECTION)
 
     // 0 = the usual light line, 1 = fully highlighted; pulses while highlighted.
     val pulse by rememberInfiniteTransition(label = "other-paths-pulse").animateFloat(
@@ -177,10 +189,32 @@ fun TrekMap(
         }
 
         LineLayer(
+            layerId = "trek-rough-other-paths-layer",
+            sourceState = roughOtherPathsSource
+        ) {
+            lineColor = ColorValue(ROUGH_COLOR)
+            lineOpacity = DoubleValue(OTHER_PATH_OPACITY + (1.0 - OTHER_PATH_OPACITY) * glow)
+            lineWidth = DoubleValue(3.0 + 4.0 * glow)
+            lineJoin = LineJoinValue.ROUND
+            lineCap = LineCapValue.ROUND
+        }
+
+        LineLayer(
             layerId = "trek-trail-line-layer",
             sourceState = trailSource
         ) {
             lineColor = ColorValue(TRAIL_COLOR)
+            lineWidth = DoubleValue(5.0)
+            lineJoin = LineJoinValue.ROUND
+            lineCap = LineCapValue.ROUND
+        }
+
+        // Over the trail: the roughly mapped stretches of the route, yellow.
+        LineLayer(
+            layerId = "trek-rough-line-layer",
+            sourceState = roughSource
+        ) {
+            lineColor = ColorValue(ROUGH_COLOR)
             lineWidth = DoubleValue(5.0)
             lineJoin = LineJoinValue.ROUND
             lineCap = LineCapValue.ROUND

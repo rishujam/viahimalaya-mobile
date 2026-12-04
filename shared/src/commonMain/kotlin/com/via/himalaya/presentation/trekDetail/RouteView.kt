@@ -25,12 +25,16 @@ data class RouteView(
     /** The sections' profiles joined in walking order, for the elevation slider. */
     val profile: List<TrekElevationPoint>,
     val km: Double,
-    val climbM: Int
+    val climbM: Int,
+    /** The route's roughly mapped sections, drawn yellow over [line]. */
+    val roughSections: List<RouteSection> = emptyList()
 ) {
     companion object {
         fun of(network: RouteNetwork, steps: List<RouteStep>) = RouteView(
             steps = steps,
             line = network.line(steps),
+            roughSections = steps.mapNotNull { network.section(it.sectionId) }
+                .filter { it.isRough }.distinctBy { it.id },
             others = network.others(steps),
             profile = network.profile(steps),
             km = network.km(steps),
@@ -80,6 +84,14 @@ fun lineGeoJson(line: List<List<Double>>): String = buildJsonObject {
         if (line.size >= 2) add(feature(null, line))
     }
 }.toString()
+
+/**
+ * Each section as its own feature, carrying its id, for the lighter layer. The map
+ * draws good and rough (yellow) sections from separate collections: pass [rough]
+ * to pick which.
+ */
+fun sectionsGeoJson(sections: List<RouteSection>, rough: Boolean): String =
+    sectionsGeoJson(sections.filter { it.isRough == rough })
 
 /** Each section as its own feature, carrying its id, for the lighter layer. */
 fun sectionsGeoJson(sections: List<RouteSection>): String = buildJsonObject {

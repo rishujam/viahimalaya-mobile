@@ -63,6 +63,7 @@ import com.via.himalaya.data.models.TrekElevationPoint
 import com.via.himalaya.data.models.TrekPlan
 import com.via.himalaya.data.models.TrekPoi
 import com.via.himalaya.presentation.trekDetail.lineGeoJson
+import com.via.himalaya.presentation.trekDetail.sectionsGeoJson
 import com.via.himalaya.presentation.trekDetail.TrekDetailScreenUIState
 import com.via.himalaya.presentation.trekDetail.TrekDetailViewModel
 import com.via.himalaya.presentation.trekPlan.TrekPlanScreenUIState
@@ -397,13 +398,15 @@ fun TrekPlanScreen(
                 .onSizeChanged { containerHeightPx = it.height }
         ) {
             val geoJson = state.routeView?.line?.let { remember(it) { lineGeoJson(it) } }
+            val roughGeoJson = state.routeView?.roughSections?.let { remember(it) { sectionsGeoJson(it) } }
 
             if (geoJson != null) {
                 TrekMap(
                     geoJson = geoJson,
                     boundingBox = state.trek?.boundingBox,
                     mapViewportState = mapViewportState,
-                    modifier = Modifier.fillMaxSize().padding(bottom = SHEET_PEEK_HEIGHT)
+                    modifier = Modifier.fillMaxSize().padding(bottom = SHEET_PEEK_HEIGHT),
+                    roughGeoJson = roughGeoJson
                 ) {
                     val campIcon = rememberIconImage(
                         key = "plan-camp",
