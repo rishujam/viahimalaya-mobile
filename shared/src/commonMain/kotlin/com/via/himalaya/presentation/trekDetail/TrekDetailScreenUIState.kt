@@ -6,6 +6,7 @@ import com.via.himalaya.data.models.TrekPoi
 import com.via.himalaya.domain.model.Feature
 import com.via.himalaya.domain.model.LocationResponse
 import com.via.himalaya.domain.model.RouteNetwork
+import com.via.himalaya.domain.model.TrailheadChoice
 
 data class TrekDetailScreenUIState(
     val trek: TrekDetail? = null,
@@ -46,6 +47,11 @@ data class TrekDetailScreenUIState(
      * (map zoomed in on the user); only RouteHintShown saves it as seen.
      */
     val routeHint: List<Double>? = null,
+    /**
+     * A tap on a path to a trailhead: the screen asks "start here" or "finish
+     * here" (PickTrailhead), or the user cancels (DismissTrailhead).
+     */
+    val trailheadChoice: TrailheadChoice? = null,
     val userEmail: String? = null,
     /** Remote switch (app config `features.planner`); starts at the in-app default. */
     val isPlannerEnabled: Boolean = Feature.PLANNER.default

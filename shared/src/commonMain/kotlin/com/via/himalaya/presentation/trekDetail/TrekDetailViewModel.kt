@@ -242,7 +242,10 @@ class TrekDetailViewModel(
         _state.update { it.copy(routeHint = point) }
     }
 
-    /** A tap on the map, near a path: add it to the route or swap it in. */
+    /**
+     * A tap on the map, near a path: add it to the route or swap it in. A path to a
+     * trailhead asks first, start or finish there.
+     */
     private fun onMapTap(lon: Double, lat: Double, toleranceM: Double) {
         val current = _state.value
         val network = current.network ?: return
@@ -252,8 +255,24 @@ class TrekDetailViewModel(
         val sectionId = network.nearestSection(lon, lat, toleranceM, view.others)
             ?: network.nearestSection(lon, lat, toleranceM, network.routes.sections)
             ?: return
+        network.trailheadChoice(view.steps, sectionId)?.let { choice ->
+            _state.update { it.copy(trailheadChoice = choice) }
+            return
+        }
         val steps = network.tap(view.steps, sectionId) ?: return
         _state.update { placed(it.copy(routeView = RouteView.of(network, steps))) }
+    }
+
+    /** The answer to the trailhead question: the route starting or finishing there. */
+    private fun pickTrailhead(start: Boolean) {
+        val current = _state.value
+        val network = current.network ?: return
+        val choice = current.trailheadChoice ?: return
+        val steps = if (start) choice.start else choice.finish
+        _state.update {
+            val cleared = it.copy(trailheadChoice = null)
+            if (steps == null) cleared else placed(cleared.copy(routeView = RouteView.of(network, steps)))
+        }
     }
 
     /** [state] with its POIs measured along its route. */
@@ -440,6 +459,10 @@ class TrekDetailViewModel(
             }
             is TrekDetailScreenUIEvent.ClearRouteHint -> {
                 _state.update { it.copy(routeHint = null) }
+            }
+            is TrekDetailScreenUIEvent.PickTrailhead -> pickTrailhead(event.start)
+            is TrekDetailScreenUIEvent.DismissTrailhead -> {
+                _state.update { it.copy(trailheadChoice = null) }
             }
         }
     }

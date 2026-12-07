@@ -113,6 +113,7 @@ import com.via.himalaya.presentation.addPoi.AddPoiViewModel
 import com.via.himalaya.ui.components.AddPlaceButton
 import com.via.himalaya.ui.components.AreaPrompt
 import com.via.himalaya.ui.components.RouteHintPin
+import com.via.himalaya.ui.components.TrailheadSheet
 import com.mapbox.maps.plugin.animation.MapAnimationOptions
 import com.via.himalaya.ui.components.AddPoiActions
 import com.via.himalaya.ui.components.AddPoiDialog
@@ -370,6 +371,19 @@ fun TrekDetailScreenRoot(
                     Text(text = "Cancel")
                 }
             }
+        )
+    }
+
+    // A tap on a path to a road head: start the walk there, or finish it there.
+    // No place name: node names are the nearest POI's, often wrong (Brahmatal's
+    // start reads "Pass"), and the path is highlighted on the map anyway.
+    state.trailheadChoice?.let { choice ->
+        TrailheadSheet(
+            canStart = choice.start != null,
+            canFinish = choice.finish != null,
+            onStart = { viewModel.onEvent(TrekDetailScreenUIEvent.PickTrailhead(start = true)) },
+            onFinish = { viewModel.onEvent(TrekDetailScreenUIEvent.PickTrailhead(start = false)) },
+            onCancel = { viewModel.onEvent(TrekDetailScreenUIEvent.DismissTrailhead) }
         )
     }
 }
@@ -754,7 +768,14 @@ fun TrekDetailScreen(
                         // Built from whatever is actually present: climb needs a profile,
                         // and a trek without one still shows distance and max.
                         val stats = buildList {
-                            routeView?.km?.let { add("%.1f km".format(it)) }
+                            // An out-and-back with a different finish: the way in as
+                            // before, and the way out beside it.
+                            routeView?.let { view ->
+                                add(
+                                    "%.1f km".format(view.km) +
+                                        if (view.outKm > 0) " + %.1f km out".format(view.outKm) else ""
+                                )
+                            }
                             totalClimbM?.let { add("↑ %,d m".format(it)) }
                             // "4,283 m" alone reads as though it might be the climb.
                             highestM?.let { add("Max %,d m".format(it)) }

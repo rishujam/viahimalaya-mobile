@@ -20,7 +20,14 @@ sealed class TrekDetailScreenUIEvent {
 
     /**
      * A tap on bare map. If it lands within [toleranceM] metres of a path, that
-     * path is added to or swapped into the route (RouteNetwork.tap).
+     * path is added to or swapped into the route (RouteNetwork.tap), or, when it
+     * leads to a trailhead, the screen asks whether to start or finish there.
      */
     data class OnMapTap(val lon: Double, val lat: Double, val toleranceM: Double) : TrekDetailScreenUIEvent()
+
+    /** The trailhead question's answer: start the walk there, or finish it there. */
+    data class PickTrailhead(val start: Boolean) : TrekDetailScreenUIEvent()
+
+    /** The trailhead question was cancelled: the route stays as it is. */
+    data object DismissTrailhead : TrekDetailScreenUIEvent()
 }

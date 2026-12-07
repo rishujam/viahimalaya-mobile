@@ -24,22 +24,34 @@ data class RouteView(
     val others: List<RouteSection>,
     /** The sections' profiles joined in walking order, for the elevation slider. */
     val profile: List<TrekElevationPoint>,
+    /** The way in: to the goal, or the whole walk on a traverse. */
     val km: Double,
+    /** Climb on the way in, like [km]. */
     val climbM: Int,
     /** The route's roughly mapped sections, drawn yellow over [line]. */
-    val roughSections: List<RouteSection> = emptyList()
+    val roughSections: List<RouteSection> = emptyList(),
+    /**
+     * The way out, when an out-and-back trek is given a different finish
+     * (RouteNetwork.finishAt); 0 otherwise. Shown as "+ X km out", so the way-in
+     * figure reads the same as before any finish was picked.
+     */
+    val outKm: Double = 0.0
 ) {
     companion object {
-        fun of(network: RouteNetwork, steps: List<RouteStep>) = RouteView(
-            steps = steps,
-            line = network.line(steps),
-            roughSections = steps.mapNotNull { network.section(it.sectionId) }
-                .filter { it.isRough }.distinctBy { it.id },
-            others = network.others(steps),
-            profile = network.profile(steps),
-            km = network.km(steps),
-            climbM = network.climbM(steps)
-        )
+        fun of(network: RouteNetwork, steps: List<RouteStep>): RouteView {
+            val (wayIn, wayOut) = network.split(steps)
+            return RouteView(
+                steps = steps,
+                line = network.line(steps),
+                roughSections = steps.mapNotNull { network.section(it.sectionId) }
+                    .filter { it.isRough }.distinctBy { it.id },
+                others = network.others(steps),
+                profile = network.profile(steps),
+                km = network.km(wayIn),
+                climbM = network.climbM(wayIn),
+                outKm = network.km(wayOut)
+            )
+        }
     }
 }
 
@@ -112,7 +124,8 @@ private fun feature(id: String?, line: List<List<Double>>) = buildJsonObject {
 
 /**
  * Where the one-time route hint puts its pin: the middle of the first path a tap
- * would add to [steps] (a side trip or an alternative), preferring one that
+ * would add to [steps] (a side trip, an alternative, or a start or finish at a
+ * trailhead), preferring one that
  * leaves the route itself over one hanging off another light path (a tap there
  * adds both). Null when the trek has none - only the default - so there is
  * nothing to hint at.
@@ -120,7 +133,10 @@ private fun feature(id: String?, line: List<List<Double>>) = buildJsonObject {
 fun routeHintPoint(network: RouteNetwork, steps: List<RouteStep>): List<Double>? {
     val onRoute = network.nodes(steps).toSet()
     val tappable = network.others(steps)
-        .filter { it.coords.size >= 2 && network.tap(steps, it.id) != null }
+        .filter {
+            it.coords.size >= 2 &&
+                (network.tap(steps, it.id) != null || network.trailheadChoice(steps, it.id) != null)
+        }
     val pick = tappable.firstOrNull { it.from in onRoute || it.to in onRoute }
         ?: tappable.firstOrNull()
     return pick?.let { it.coords[it.coords.size / 2] }

@@ -9,26 +9,54 @@ import kotlin.math.hypot
 data class RouteStep(val sectionId: String, val reversed: Boolean = false)
 
 /**
+ * What a tap on a path to a trailhead can do: start the walk there, or finish it
+ * there. Either is null when it does not apply (a start that would cut out the
+ * goal). The screen asks which; nothing changes until one is picked.
+ */
+data class TrailheadChoice(
+    val node: RouteNode,
+    val start: List<RouteStep>?,
+    val finish: List<RouteStep>?
+)
+
+/**
  * The sections of one trek and what a route through them looks like.
  *
  * A route is a list of [RouteStep]s, each starting where the one before ends. The
  * app only ever builds the default and changes it one tap at a time - it never
- * routes freely through the network (HANDOFF section 53 item 4). A tap on a
- * section that is not on the route does one of two things, decided by where the
- * section's two ends are:
+ * routes freely through the network (HANDOFF section 53 item 4).
  *
- *  - both on the route, at different nodes: an alternative. It **replaces** the
- *    stretch of the route between those nodes.
- *  - both on the route at the same node (a loop), or one on the route and the
- *    other a dead end (a side trip): it is **added** there - a side trip out and
- *    back the same way. Tapping it again takes it off.
+ * The goal is the default's last node. An out-and-back trek (the goal is not a
+ * trailhead: Rudranath temple) shows the way in; a different finish adds a way
+ * out after the goal. A traverse (the goal is a trailhead: Pin Parvati's Mud)
+ * has no way out; a different finish replaces its end.
  *
- * Anything else - a section branching off a path that is not on the route - is
- * not tappable until that path is chosen.
+ * A tap on a section that is not on the route is read from where the shortest
+ * way from each of its ends meets the route, over paths the route does not use:
+ *
+ *  - both ends, at different nodes: an alternative. It **replaces** the stretch
+ *    of the route between those nodes.
+ *  - both ends at the same node: a loop, **added** there.
+ *  - one end, the other a dead end that is not a trailhead (a summit, a lake):
+ *    a side trip, **added** out and back the same way. Tapping it again takes it off.
+ *  - one end, the other a trailhead: [trailheadChoice] - start or finish there.
+ *  - neither: nothing.
+ *
+ * A path hanging off another light path is tappable too: the way back to the
+ * route runs through both, and both are added.
  */
 class RouteNetwork(val routes: TrekRoutes) {
 
     private val byId = routes.sections.associateBy { it.id }
+    private val nodeById = routes.nodes.associateBy { it.id }
+
+    private fun isTrailhead(node: String?) = node != null && nodeById[node]?.trailhead == true
+
+    /** The default's last node: what the trek walks to. */
+    private val goal: String? by lazy { defaultRoute()?.let { nodes(it).last() } }
+
+    /** An out-and-back trek: one whose goal is not a road head. */
+    private val outAndBack: Boolean by lazy { goal != null && !isTrailhead(goal) }
 
     /** Section ends at each node. A dead end has one. */
     private val degree: Map<String, Int> = buildMap {
@@ -125,28 +153,27 @@ class RouteNetwork(val routes: TrekRoutes) {
         return null
     }
 
+    /** A tap off the route, read against it: a stretch swapped or added, or a way out to a dead end. */
+    private sealed interface Reading {
+        /** An alternative or a loop: the route with it in. */
+        data class Swap(val steps: List<RouteStep>) : Reading
+        /** One end reaches the route at node index [at]; [out] runs from there to a dead end. */
+        data class Out(val at: Int, val out: List<RouteStep>) : Reading
+    }
+
     /**
-     * The route after a tap on [sectionId], or null when the tap changes nothing.
-     *
      * Off the route: the shortest way from each end of the tapped section back to
      * the route (over sections the route does not use) makes a chain through it.
      * Both ends reach the route at different nodes: the chain replaces the stretch
      * between them. At the same node: it is a loop, added there. Only one end
-     * reaches it: a side trip, out to the tapped section's far end and back.
+     * reaches it: the way out from the route to the far dead end.
      * Going back from Hargaon to the Juda ka Talab way on Kedarkantha is a tap on
      * either of its two sections: the chain is both.
-     *
-     * On the route: a side trip or loop it was added as comes off again; any other
-     * part of the route stays, since the route would not join up without it.
      */
-    fun tap(steps: List<RouteStep>, sectionId: String): List<RouteStep>? {
-        val s = byId[sectionId] ?: return null
-        val at = steps.indexOfFirst { it.sectionId == sectionId }
-        if (at >= 0) return removeDetour(steps, at)
-
+    private fun read(steps: List<RouteStep>, s: RouteSection): Reading? {
         val nodes = nodes(steps)
         val onRoute = nodes.toSet()
-        val used = steps.mapTo(HashSet()) { it.sectionId } + sectionId
+        val used = steps.mapTo(HashSet()) { it.sectionId } + s.id
 
         val back = wayBack(s.from, onRoute, used)
         val ahead = wayBack(s.to, onRoute, used + back?.second.orEmpty().map { it.sectionId })
@@ -157,21 +184,118 @@ class RouteNetwork(val routes: TrekRoutes) {
             val (x, y) = back.first to ahead.first
             if (x == y) {                                           // a loop
                 val i = nodes.indexOf(x)
-                return steps.take(i) + chain + steps.drop(i)
+                return Reading.Swap(steps.take(i) + chain + steps.drop(i))
             }
             val forward = nodes.indexOf(x) < nodes.indexOf(y)      // an alternative
             val i = nodes.indexOf(if (forward) x else y)
             val other = if (forward) y else x
             val j = (i + 1 until nodes.size).first { nodes[it] == other }
-            return steps.take(i) + (if (forward) chain else backwards(chain)) + steps.drop(j)
+            return Reading.Swap(steps.take(i) + (if (forward) chain else backwards(chain)) + steps.drop(j))
         }
-        val out = when {                                            // a side trip
+        val out = when {                                            // out to a dead end
             back != null -> back.second + RouteStep(s.id)
             ahead != null -> backwards(listOf(RouteStep(s.id)) + ahead.second)
             else -> return null
         }
-        val i = nodes.indexOf(back?.first ?: ahead!!.first)
-        return steps.take(i) + out + backwards(out) + steps.drop(i)
+        return Reading.Out(nodes.indexOf(back?.first ?: ahead!!.first), out)
+    }
+
+    /**
+     * The route after a tap on [sectionId], or null when the tap changes nothing
+     * here - including a path to a trailhead, which is [trailheadChoice]'s.
+     *
+     * On the route: a way out it has comes off whole; a side trip or loop it was
+     * added as comes off again; any other part of the route stays, since the route
+     * would not join up without it.
+     */
+    fun tap(steps: List<RouteStep>, sectionId: String): List<RouteStep>? {
+        val s = byId[sectionId] ?: return null
+        val at = steps.indexOfFirst { it.sectionId == sectionId }
+        if (at >= 0) {
+            finishAt(steps)?.let { g ->
+                if (steps.drop(g).any { it.sectionId == sectionId }) return steps.take(g)
+            }
+            return removeDetour(steps, at)
+        }
+        val result = when (val r = read(steps, s)) {
+            is Reading.Swap -> r.steps
+            is Reading.Out -> {
+                if (isTrailhead(endOf(r.out.last()))) return null
+                steps.take(r.at) + r.out + backwards(r.out) + steps.drop(r.at)
+            }
+            null -> return null
+        }
+        return result.takeIf { keepsGoal(steps, it) }
+    }
+
+    /**
+     * A tap on a path off the route that ends at a trailhead: the route starting
+     * there, and the route finishing there. Null for any other tap.
+     *
+     * Start: the way from the trailhead to where its path meets the route replaces
+     * everything before that point. Not offered when that point is only on the way
+     * out, after the goal - the new start would skip the goal.
+     *
+     * Finish, on an out-and-back trek: the way in stays, and the way out becomes
+     * the goal back along the route to where the path meets it (side trips on that
+     * stretch are not walked twice), then the path. Where the path leaves the
+     * current way out, that way out is kept up to there.
+     *
+     * Finish, on a traverse: the path replaces the route from the last time it
+     * passes where the path meets it.
+     */
+    fun trailheadChoice(steps: List<RouteStep>, sectionId: String): TrailheadChoice? {
+        val s = byId[sectionId] ?: return null
+        if (steps.any { it.sectionId == sectionId }) return null
+        val r = read(steps, s) as? Reading.Out ?: return null
+        val node = nodeById[endOf(r.out.last())]?.takeIf { it.trailhead } ?: return null
+        val nodes = nodes(steps)
+        val junction = nodes[r.at]
+        val goalAt = goal?.let(nodes::lastIndexOf) ?: -1
+
+        val start = if (!outAndBack || r.at <= goalAt) backwards(r.out) + steps.drop(r.at) else null
+
+        val finish = if (outAndBack && goalAt >= 0) {
+            val onWayOut = (goalAt until nodes.size).firstOrNull { nodes[it] == junction }
+            if (onWayOut != null) {
+                steps.take(onWayOut) + r.out
+            } else {
+                val j = (0 until goalAt).last { nodes[it] == junction }
+                steps.take(goalAt) + dropOutAndBack(backwards(steps.subList(j, goalAt))) + r.out
+            }
+        } else {
+            steps.take(nodes.lastIndexOf(junction)) + r.out
+        }
+        return TrailheadChoice(node, start, finish)
+    }
+
+    /**
+     * Where the way out starts, as a step index, on an out-and-back trek given a
+     * different finish: the last time the route reaches the goal. Null when there
+     * is no way out.
+     */
+    fun finishAt(steps: List<RouteStep>): Int? {
+        if (!outAndBack) return null
+        val g = nodes(steps).lastIndexOf(goal)
+        return g.takeIf { it in 0 until steps.size }
+    }
+
+    /** No change may lose an out-and-back trek's goal: the walk is to it. */
+    private fun keepsGoal(before: List<RouteStep>, after: List<RouteStep>) =
+        !outAndBack || goal !in nodes(before) || goal in nodes(after)
+
+    /** [chain] without the side trips in it: each section walked out and straight back. */
+    private fun dropOutAndBack(chain: List<RouteStep>): List<RouteStep> {
+        val out = ArrayList<RouteStep>()
+        chain.forEach { step ->
+            val last = out.lastOrNull()
+            if (last != null && last.sectionId == step.sectionId && last.reversed != step.reversed) {
+                out.removeAt(out.lastIndex)
+            } else {
+                out += step
+            }
+        }
+        return out
     }
 
     /**
@@ -226,6 +350,10 @@ class RouteNetwork(val routes: TrekRoutes) {
     }
 
     fun km(steps: List<RouteStep>): Double = steps.sumOf { byId.getValue(it.sectionId).km }
+
+    /** The way in and the way out, split where the way out starts ([finishAt]). */
+    fun split(steps: List<RouteStep>): Pair<List<RouteStep>, List<RouteStep>> =
+        finishAt(steps)?.let { steps.take(it) to steps.drop(it) } ?: (steps to emptyList())
 
     fun climbM(steps: List<RouteStep>): Int = steps.sumOf {
         val s = byId.getValue(it.sectionId)

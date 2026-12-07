@@ -54,7 +54,14 @@ data class RouteNode(
     val id: String,
     val lon: Double,
     val lat: Double,
-    val name: String? = null
+    val name: String? = null,
+    /**
+     * A road head or village where a walk can begin or end (Siroli on Rudranath),
+     * set per trek in the build. A path to a trailhead offers "start here" and
+     * "finish here" instead of a side trip; a dead end without it is a
+     * destination, walked out and back. Files from before 2026-12-08 have none.
+     */
+    val trailhead: Boolean = false
 )
 
 /** The trail between two nodes. Coordinates run from [from] to [to]. */
