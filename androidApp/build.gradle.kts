@@ -40,8 +40,8 @@ android {
         applicationId = "com.via.himalaya"
         minSdk = 24
         targetSdk = 36
-        versionCode = 18
-        versionName = "2.7"
+        versionCode = 19
+        versionName = "2.8"
 
         buildConfigField("String", "API_BASE_URL", "\"https://viahimalaya.com\"")
         buildConfigField("String", "API_KEY", "\"$viaHimalayaApiKey\"")
