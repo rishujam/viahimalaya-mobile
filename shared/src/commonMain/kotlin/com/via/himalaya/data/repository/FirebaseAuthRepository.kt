@@ -24,11 +24,25 @@ class FirebaseAuthRepository(
         return try {
             val credential = GoogleAuthProvider.credential(idToken = idToken, accessToken = null)
             val user = auth.signInWithCredential(credential).user
-                ?: return Result.Error("Google sign-in returned no user.", -1)
+            if (user == null) {
+                tracker.track(
+                    Constants.Events.SIGN_IN_FAILED,
+                    mapOf("step" to "firebase", "error" to "NoUser", "message" to "no user returned")
+                )
+                return Result.Error("Google sign-in returned no user.", -1)
+            }
             tracker.setUser(user.uid)
             Result.Success(user.toUserProfile())
         } catch (e: Exception) {
-            tracker.track(Constants.Events.API_ERROR, mapOf("error" to e.message.toString()))
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            tracker.track(
+                Constants.Events.SIGN_IN_FAILED,
+                mapOf(
+                    "step" to "firebase",
+                    "error" to (e::class.simpleName ?: "Exception"),
+                    "message" to e.message.orEmpty().take(100)
+                )
+            )
             Result.Error(e.message ?: "Google sign-in failed.", -1)
         }
     }

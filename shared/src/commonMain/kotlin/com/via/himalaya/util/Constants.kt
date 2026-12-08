@@ -21,6 +21,12 @@ object Constants {
 
     object Events {
         const val API_ERROR = "api_error"
+        /**
+         * Sign-in did not finish. step = google (the account screen) | firebase
+         * (checking the token); error = the exception's class; message = its text,
+         * cut to GA4's 100 characters.
+         */
+        const val SIGN_IN_FAILED = "sign_in_failed"
 
         // The funnel: search -> trek_view -> download_click -> download_complete
         // -> trek_start. Firebase stamps each with its time and the account id.

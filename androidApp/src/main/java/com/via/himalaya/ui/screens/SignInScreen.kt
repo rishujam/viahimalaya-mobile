@@ -43,7 +43,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import kotlinx.coroutines.CancellationException
 import com.via.himalaya.R
 import com.via.himalaya.auth.getGoogleIdToken
 import com.via.himalaya.presentation.auth.AuthViewModel
@@ -62,12 +65,12 @@ fun SignInScreenRoot(
     LaunchedEffect(state.userProfile) {
         if (state.userProfile?.email != null) onSignedIn()
     }
-//    LaunchedEffect(state.errorMessage) {
-//        state.errorMessage?.let { message ->
-//            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-//            viewModel.consumeError()
-//        }
-//    }
+    LaunchedEffect(state.errorMessage) {
+        state.errorMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            viewModel.consumeError()
+        }
+    }
 
     SignInScreen(
         isLoading = state.isLoading,
@@ -77,10 +80,18 @@ fun SignInScreenRoot(
                     viewModel.startLoading()
                     val idToken = getGoogleIdToken(context)
                     viewModel.onGoogleIdToken(idToken)
+                } catch (e: CancellationException) {
+                    // the screen went away mid sign-in; not a failure to report
+                    viewModel.onSignInCancelledByScreen()
+                    throw e
                 } catch (e: GetCredentialException) {
-                    viewModel.onSignInFailed(e.message ?: "Sign-in was cancelled.")
+                    viewModel.onSignInFailed(
+                        error = e::class.simpleName ?: "GetCredentialException",
+                        message = e.message,
+                        cancelled = e is GetCredentialCancellationException
+                    )
                 } catch (e: Exception) {
-                    viewModel.onSignInFailed(e.message ?: "Sign-in failed.")
+                    viewModel.onSignInFailed(e::class.simpleName ?: "Exception", e.message)
                 }
             }
         }
