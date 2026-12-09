@@ -302,18 +302,17 @@ class TrekDetailViewModel(
         _state.update { it.copy(isTrekking = true) }
         val user = _state.value.userEmail
         val navigatorTrekId = "$user/${Clock.System.now().toEpochMilliseconds()}"
+        val navigatorTrek = NavigatorTrek(
+            id = navigatorTrekId,
+            trekId = trekId,
+            user = user.orEmpty()
+        )
         viewModelScope.launch {
-            trekRepository.saveNavigatorTrek(
-                NavigatorTrek(
-                    id = navigatorTrekId,
-                    trekId = trekId,
-                    user = user.orEmpty()
-                )
-            )
+            trekRepository.saveNavigatorTrek(navigatorTrek)
         }
         locationJob?.cancel()
         flushPointsNow()
-        recordingId = navigatorTrekId
+        recording = navigatorTrek
         locationJob = viewModelScope.launch {
             locationEmitter.getLiveLocationStream().collect { location ->
                 _state.update {
@@ -357,27 +356,33 @@ class TrekDetailViewModel(
      * screen write the rest. A crash loses at most that many.
      */
     private val pendingPoints = mutableListOf<Point>()
-    private var recordingId: String? = null
+
+    /**
+     * The hike being recorded: its id, user and trek. Each write carries it, so a
+     * hike uploaded and deleted from the phone mid-recording (a sync can run
+     * while it records) is started again rather than its new points dropped.
+     */
+    private var recording: NavigatorTrek? = null
 
     /** Takes the pending points, on the caller's thread, so none is added mid-copy. */
-    private fun takePending(): Pair<String, List<Point>>? {
-        val id = recordingId ?: return null
+    private fun takePending(): Pair<NavigatorTrek, List<Point>>? {
+        val trek = recording ?: return null
         if (pendingPoints.isEmpty()) return null
         val batch = pendingPoints.toList()
         pendingPoints.clear()
-        return id to batch
+        return trek to batch
     }
 
     private suspend fun flushPoints() {
-        val (id, batch) = takePending() ?: return
-        trekRepository.updateNavigatorTrek(id, batch)
+        val (trek, batch) = takePending() ?: return
+        trekRepository.updateNavigatorTrek(trek, batch)
     }
 
     /** Write what is pending outside viewModelScope, which is cancelled on clear. */
     private fun flushPointsNow() {
-        val (id, batch) = takePending() ?: return
+        val (trek, batch) = takePending() ?: return
         CoroutineScope(Dispatchers.IO + NonCancellable).launch {
-            trekRepository.updateNavigatorTrek(id, batch)
+            trekRepository.updateNavigatorTrek(trek, batch)
         }
     }
 

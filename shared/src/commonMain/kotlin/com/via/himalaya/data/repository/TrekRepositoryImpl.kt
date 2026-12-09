@@ -24,6 +24,7 @@ import com.via.himalaya.util.Constants
 import com.via.himalaya.util.Result
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
@@ -32,6 +33,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlinx.datetime.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -55,6 +57,13 @@ class TrekRepositoryImpl(
 ) : TrekRepository {
 
     companion object {
+        /**
+         * Points per hike upload request. A point is about 230-730 bytes, so a
+         * chunk is up to ~350 KB: quick for the server to read (Workers' free
+         * plan allows ~10 ms of CPU a request) and short on a weak connection.
+         */
+        private const val POINTS_PER_UPLOAD = 500
+        private const val NAVIGATOR_UPLOAD_TIMEOUT_MS = 60_000L
         // Mapbox groups tiles into packs with fixed zoom ranges, and you always
         // get the whole pack:
         //
@@ -469,8 +478,8 @@ class TrekRepositoryImpl(
         navigatorDao.insertTrek(navigatorTrek)
     }
 
-    override suspend fun updateNavigatorTrek(id: String, points: List<Point>) {
-        navigatorDao.updateNavigatorTrek(id, points)
+    override suspend fun updateNavigatorTrek(trek: NavigatorTrek, points: List<Point>) {
+        navigatorDao.appendPoints(trek, points)
     }
 
     override suspend fun getAllNavigatorTreks(): List<NavigatorTrek> {
@@ -478,30 +487,52 @@ class TrekRepositoryImpl(
     }
 
     override suspend fun syncNavigatorTrek() {
-        try {
-            val navigatorTreks = navigatorDao.getAllNavigatorTreks()
-            for (navigatorTrek in navigatorTreks) {
-                try {
-                    val response = apiClient.post("${apiConfig.baseUrl}/api/navigator-trek/upload") {
-                        contentType(ContentType.Application.Json)
-                        headers {
-                            append(HttpHeaders.Accept, ContentType.Application.Json.toString())
-                            append(HttpHeaders.Authorization, "Bearer ${apiConfig.apiKey}")
-                        }
-                        setBody(navigatorTrek)
-                    }
-                    if (response.status.value == 201) {
-                        println("TrekRepository: Synced navigator trek ${navigatorTrek.id}")
-                    } else {
-                        println("TrekRepository: Failed to sync navigator trek ${navigatorTrek.id}: ${response.status.description}")
-                    }
-                } catch (e: Exception) {
-                    println("TrekRepository: Error syncing navigator trek ${navigatorTrek.id}: ${e.message}")
-                }
-            }
+        val navigatorTreks = try {
+            navigatorDao.getAllNavigatorTreks()
         } catch (e: Exception) {
-            println("Error syncing navigator trek: ${e.message}")
+            if (e is CancellationException) throw e
+            println("Error reading navigator treks: ${e.message}")
+            return
         }
+        for (navigatorTrek in navigatorTreks) {
+            val points = navigatorTrek.points.orEmpty()
+            // At least one request, so a hike with no points still creates its row.
+            val chunks = if (points.isEmpty()) listOf(emptyList()) else points.chunked(POINTS_PER_UPLOAD)
+            val sent = chunks.all { chunk -> uploadNavigatorChunk(navigatorTrek.copy(points = chunk)) }
+            if (sent) {
+                navigatorDao.deleteIfUnchanged(navigatorTrek.id, points.size)
+                println("TrekRepository: Synced navigator trek ${navigatorTrek.id} (${points.size} points)")
+            }
+        }
+    }
+
+    /**
+     * One chunk of a hike. The server replaces the hike's points within the
+     * chunk's own time range, so a chunk sent twice is stored once. True on 201.
+     */
+    private suspend fun uploadNavigatorChunk(chunk: NavigatorTrek): Boolean = try {
+        val response = apiClient.post("${apiConfig.baseUrl}/api/navigator-trek/upload") {
+            contentType(ContentType.Application.Json)
+            headers {
+                append(HttpHeaders.Accept, ContentType.Application.Json.toString())
+                append(HttpHeaders.Authorization, "Bearer ${apiConfig.apiKey}")
+            }
+            setBody(chunk)
+            // A chunk is up to a few hundred KB; the app's 10 s default is too
+            // short for that on a weak mountain connection.
+            timeout {
+                requestTimeoutMillis = NAVIGATOR_UPLOAD_TIMEOUT_MS
+                socketTimeoutMillis = NAVIGATOR_UPLOAD_TIMEOUT_MS
+            }
+        }
+        if (response.status.value != 201) {
+            println("TrekRepository: Failed to sync navigator trek ${chunk.id}: ${response.status.description}")
+        }
+        response.status.value == 201
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        println("TrekRepository: Error syncing navigator trek ${chunk.id}: ${e.message}")
+        false
     }
 
     override fun prepareSampleTrekCoordinates(

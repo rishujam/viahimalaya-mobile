@@ -62,8 +62,13 @@ interface TrekRepository {
 
     suspend fun saveNavigatorTrek(navigatorTrek: NavigatorTrek)
 
-    suspend fun updateNavigatorTrek(id: String, points: List<Point>)
+    /** Adds [points] to the hike [trek] (its id, user and trek; its points are ignored). */
+    suspend fun updateNavigatorTrek(trek: NavigatorTrek, points: List<Point>)
 
+    /**
+     * Uploads every hike on the phone, in chunks, and deletes each one that went
+     * up whole. One that fails stays, and is tried again on the next sync.
+     */
     suspend fun syncNavigatorTrek()
 
     suspend fun getAllNavigatorTreks(): List<NavigatorTrek>
