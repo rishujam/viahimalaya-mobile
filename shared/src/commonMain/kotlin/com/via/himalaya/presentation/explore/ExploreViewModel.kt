@@ -185,7 +185,9 @@ class ExploreViewModel(
             Constants.Events.SEARCH,
             mapOf(
                 "search_term" to query.trim().lowercase().take(100),
-                "results" to ((result as? Result.Success)?.data?.size ?: 0).toString()
+                // "error" when the request failed (offline, server down): it used
+                // to log 0, which read as "we have no such trek".
+                "results" to ((result as? Result.Success)?.data?.size?.toString() ?: "error")
             )
         )
         if(result is Result.Success) {
