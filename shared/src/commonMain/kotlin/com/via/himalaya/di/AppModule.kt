@@ -20,6 +20,7 @@ import com.via.himalaya.domain.repo.TrekPlanRepository
 import com.via.himalaya.presentation.trekPlan.TrekPlanViewModel
 import com.via.himalaya.data.repository.TrekRepositoryImpl
 import com.via.himalaya.domain.DownloadGate
+import com.via.himalaya.domain.HikeRecorder
 import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.repo.AuthRepository
 import com.via.himalaya.domain.repo.TrekRepository
@@ -77,6 +78,7 @@ val sharedModule = module {
     single<UserPreferences> { UserPreferencesImpl(get()) }
 
     singleOf(::DownloadGate)
+    singleOf(::HikeRecorder)
     singleOf(::TrekRepositoryImpl).bind<TrekRepository>()
     singleOf(::TrekPlanRepositoryImpl).bind<TrekPlanRepository>()
     singleOf(::AppConfigRepositoryImpl).bind<AppConfigRepository>()

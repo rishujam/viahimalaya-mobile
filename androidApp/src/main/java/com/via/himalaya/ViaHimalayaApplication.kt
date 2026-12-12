@@ -5,6 +5,8 @@ import android.util.Log
 import com.via.himalaya.data.remote.ApiConfig
 import com.via.himalaya.di.initKoin
 import com.via.himalaya.domain.NetworkMonitor
+import com.via.himalaya.domain.HikeKeepAlive
+import com.via.himalaya.service.AndroidHikeKeepAlive
 import com.via.himalaya.domain.PhotoStore
 import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.repo.AuthRepository
@@ -46,6 +48,8 @@ class ViaHimalayaApplication : Application() {
                     // Android-only work behind the "add a place" feature: shrinking
                     // and keeping photos, and asking whether there is a connection.
                     single<PhotoStore> { AndroidPhotoStore(androidApplication()) }
+                    // Keeps a recording hike alive with the screen off (a foreground service).
+                    single<HikeKeepAlive> { AndroidHikeKeepAlive(androidApplication()) }
                     single<NetworkMonitor> {
                         NetworkMonitor { NetworkUtil.isInternetAvailable(androidApplication()) }
                     }

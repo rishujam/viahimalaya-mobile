@@ -11,6 +11,8 @@
     <!-- Foreground service permission for Android 9+ -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Hike recording keeps receiving location with the screen off (Android 14+) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     
     <!-- Sensor permissions (implicit, but good to declare) -->
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
@@ -50,6 +52,14 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Hike recording: keeps location coming with the screen off. Started only
+             from the open app, so "while using the app" permission is enough. -->
+        <service
+            android:name=".service.HikeRecordingService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Redoes treks downloaded before routes existed, once there is signal.
              Bound only by the system's job scheduler. -->

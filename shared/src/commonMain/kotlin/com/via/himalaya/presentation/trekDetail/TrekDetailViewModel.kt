@@ -1,8 +1,6 @@
 package com.via.himalaya.presentation.trekDetail
 
 import com.via.himalaya.util.userErrorMessage
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.CoroutineScope
 import com.via.himalaya.util.Constants
 import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.DownloadGate
@@ -11,14 +9,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.via.himalaya.data.local.UserPreferences
 import com.via.himalaya.data.models.Loc
-import com.via.himalaya.data.models.NavigatorTrek
-import com.via.himalaya.data.models.Point
-import com.via.himalaya.data.models.RawSensors
 import com.via.himalaya.data.models.Trek
 import com.via.himalaya.data.models.TrekDetail
 import com.via.himalaya.data.repository.FirebaseAuthRepository
 import com.via.himalaya.domain.LocationEmitter
-import com.via.himalaya.domain.SensorListener
+import com.via.himalaya.domain.HikeRecorder
 import com.via.himalaya.domain.model.Feature
 import com.via.himalaya.domain.model.LocationResponse
 import com.via.himalaya.domain.model.RouteNetwork
@@ -28,18 +23,17 @@ import com.via.himalaya.domain.repo.TrekRepository
 import com.via.himalaya.util.Result
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Clock
 
 class TrekDetailViewModel(
     private val trekRepository: TrekRepository,
     private val locationEmitter: LocationEmitter,
-    private val sensorListener: SensorListener,
+    private val hikeRecorder: HikeRecorder,
     private val authRepository: FirebaseAuthRepository,
     private val appConfigRepository: AppConfigRepository,
     private val userPreferences: UserPreferences,
@@ -51,11 +45,35 @@ class TrekDetailViewModel(
     private val _state = MutableStateFlow(TrekDetailScreenUIState())
     val state: StateFlow<TrekDetailScreenUIState> = _state.asStateFlow()
 
-    private var locationJob: Job? = null
+    /** The trek this screen shows, once [setInitialData] has run. */
+    private val screenTrekId = MutableStateFlow<String?>(null)
 
     init {
         observeFeatures()
         observeDownloads()
+        observeRecording()
+    }
+
+    /**
+     * Mirrors the app-wide recording: "Stop Hike" and the live location while
+     * this screen's trek is the one recording, so reopening the app mid-hike
+     * shows the hike instead of offering a second one.
+     */
+    private fun observeRecording() = viewModelScope.launch {
+        combine(screenTrekId, hikeRecorder.recording) { id, rec -> id to rec }
+            .collect { (id, rec) ->
+                val mine = rec != null && rec.trekId == id
+                _state.update {
+                    it.copy(
+                        isTrekking = mine,
+                        liveLocation = when {
+                            mine -> rec?.lastLocation ?: it.liveLocation
+                            it.isTrekking -> null        // the hike just stopped
+                            else -> it.liveLocation
+                        }
+                    )
+                }
+            }
     }
 
     /** Which trek is downloading anywhere in the app: Download is disabled while one is. */
@@ -84,6 +102,7 @@ class TrekDetailViewModel(
      * trek_view event; null from screens that are not a visit, like the planner.
      */
     fun setInitialData(trekId: String, source: String? = null) = viewModelScope.launch(Dispatchers.IO) {
+        screenTrekId.value = trekId
         if (source != null && !viewLogged) {
             viewLogged = true
             tracker.track(Constants.Events.TREK_VIEW, mapOf("trek_id" to trekId, "source" to source))
@@ -308,94 +327,20 @@ class TrekDetailViewModel(
             _state.update { it.copy(showAreaPrompt = true) }
             return
         }
-        // Only once the hike is really starting: it used to run before the
-        // checks, so a press outside the area left the sensors listening.
-        sensorListener.startListening()
-
-        _state.update { it.copy(isTrekking = true) }
-        val user = _state.value.userEmail
-        val navigatorTrekId = "$user/${Clock.System.now().toEpochMilliseconds()}"
-        val navigatorTrek = NavigatorTrek(
-            id = navigatorTrekId,
+        val running = hikeRecorder.recording.value
+        val started = running == null && hikeRecorder.start(
             trekId = trekId,
-            user = user.orEmpty()
+            trekName = _state.value.trek?.name ?: "your trek",
+            user = _state.value.userEmail.orEmpty()
         )
-        viewModelScope.launch {
-            trekRepository.saveNavigatorTrek(navigatorTrek)
-        }
-        locationJob?.cancel()
-        flushPointsNow()
-        recording = navigatorTrek
-        locationJob = viewModelScope.launch {
-            locationEmitter.getLiveLocationStream().collect { location ->
+        if (!started) {
+            // One hike at a time: a hike on another trek is still recording.
+            val other = hikeRecorder.recording.value ?: running
+            if (other?.trekId != trekId) {
                 _state.update {
-                    it.copy(liveLocation = location)
+                    it.copy(errorToast = "A hike on ${other?.trekName ?: "another trek"} is recording. Stop it first.")
                 }
-                val sensorData = sensorListener.getSensorData()
-                val rawSensors = RawSensors(
-                    accelerometerX = sensorData.accelerometer?.getOrNull(0)?.toDouble(),
-                    accelerometerY = sensorData.accelerometer?.getOrNull(1)?.toDouble(),
-                    accelerometerZ = sensorData.accelerometer?.getOrNull(2)?.toDouble(),
-                    gyroscopeX = sensorData.gyroscope?.getOrNull(0)?.toDouble(),
-                    gyroscopeY = sensorData.gyroscope?.getOrNull(1)?.toDouble(),
-                    gyroscopeZ = sensorData.gyroscope?.getOrNull(2)?.toDouble(),
-                    magnetometerX = sensorData.magnetometer?.getOrNull(0)?.toDouble(),
-                    magnetometerY = sensorData.magnetometer?.getOrNull(1)?.toDouble(),
-                    magnetometerZ = sensorData.magnetometer?.getOrNull(2)?.toDouble(),
-                    pressure = sensorData.pressure?.toDouble()
-                )
-                pendingPoints += Point(
-                            lat = location.lat,
-                            lon = location.lon,
-                            altBaro = sensorData.altBaro?.toDouble(),
-                            altGps = location.altitude,
-                            timestamp = Clock.System.now().toEpochMilliseconds(),
-                            accuracyH = location.accH,
-                            accuracyV = location.accV,
-                            battery = sensorData.battery,
-                            rawSensors = rawSensors,
-                            speed = location.speed,
-                            bearing = location.bearing
-                        )
-                if (pendingPoints.size >= POINTS_PER_WRITE) flushPoints()
             }
-        }
-    }
-
-    /**
-     * Points not yet on the phone's database. Each write rewrites the whole hike
-     * (the points are one column of its row), so they go in batches of
-     * [POINTS_PER_WRITE] rather than one write per fix; stop and leaving the
-     * screen write the rest. A crash loses at most that many.
-     */
-    private val pendingPoints = mutableListOf<Point>()
-
-    /**
-     * The hike being recorded: its id, user and trek. Each write carries it, so a
-     * hike uploaded and deleted from the phone mid-recording (a sync can run
-     * while it records) is started again rather than its new points dropped.
-     */
-    private var recording: NavigatorTrek? = null
-
-    /** Takes the pending points, on the caller's thread, so none is added mid-copy. */
-    private fun takePending(): Pair<NavigatorTrek, List<Point>>? {
-        val trek = recording ?: return null
-        if (pendingPoints.isEmpty()) return null
-        val batch = pendingPoints.toList()
-        pendingPoints.clear()
-        return trek to batch
-    }
-
-    private suspend fun flushPoints() {
-        val (trek, batch) = takePending() ?: return
-        trekRepository.updateNavigatorTrek(trek, batch)
-    }
-
-    /** Write what is pending outside viewModelScope, which is cancelled on clear. */
-    private fun flushPointsNow() {
-        val (trek, batch) = takePending() ?: return
-        CoroutineScope(Dispatchers.IO + NonCancellable).launch {
-            trekRepository.updateNavigatorTrek(trek, batch)
         }
     }
 
@@ -410,20 +355,8 @@ class TrekDetailViewModel(
         return lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon
     }
 
-    private fun stopTrekking() {
-        locationJob?.cancel()
-        locationJob = null
-        flushPointsNow()
-        // The sensors were started on Start and never stopped: they ran on after
-        // Stop, and after leaving the screen, until Android killed the app.
-        sensorListener.stopListening()
-        _state.update {
-            it.copy(
-                isTrekking = false,
-                liveLocation = null
-            )
-        }
-    }
+    /** The screen follows through [observeRecording]: Start Hike, no live location. */
+    private fun stopTrekking() = hikeRecorder.stop()
 
     fun validateAndStartDownload(onValidationSuccess: (TrekDetail) -> Unit) =
         viewModelScope.launch {
@@ -501,14 +434,5 @@ class TrekDetailViewModel(
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        locationJob?.cancel()
-        flushPointsNow()
-        sensorListener.stopListening()
-    }
 
 }
-
-/** Fixes held in memory before one write to the phone's database. */
-private const val POINTS_PER_WRITE = 6

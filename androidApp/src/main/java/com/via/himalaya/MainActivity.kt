@@ -1,5 +1,8 @@
 package com.via.himalaya
 
+import androidx.navigation.NavDestination.Companion.hasRoute
+import kotlinx.coroutines.flow.MutableStateFlow
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -80,7 +83,20 @@ import org.koin.compose.koinInject
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        /** Set by the hike recording notification: open this trek. */
+        const val EXTRA_OPEN_TREK_ID = "open_trek_id"
+    }
+
     private val customPoiRepository: CustomPoiRepository by inject()
+
+    /** A trek to open, from the recording notification; cleared once opened. */
+    private val openTrekId = MutableStateFlow<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_TREK_ID)?.let { openTrekId.value = it }
+    }
 
     override fun onStart() {
         super.onStart()
@@ -96,12 +112,16 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            openTrekId.value = intent.getStringExtra(EXTRA_OPEN_TREK_ID)
+        }
         var keepSplashScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
         setContent {
             MyApplicationTheme {
                 ViaHimalayaApp(
-                    onAuthCheckComplete = { keepSplashScreen = false }
+                    onAuthCheckComplete = { keepSplashScreen = false },
+                    openTrekId = openTrekId
                 )
             }
         }
@@ -110,7 +130,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ViaHimalayaApp(
-    onAuthCheckComplete: () -> Unit
+    onAuthCheckComplete: () -> Unit,
+    openTrekId: MutableStateFlow<String?> = MutableStateFlow(null)
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
@@ -175,6 +196,18 @@ fun ViaHimalayaApp(
             !isLoggedIn -> Route.SignIn
             isInternetAvailable -> Route.Explore
             else -> Route.Profile // Offline and logged in -> go to Profile
+        }
+        // Tapping the hike recording notification opens the trek being recorded,
+        // unless it is already on screen.
+        val trekToOpen by openTrekId.collectAsState()
+        LaunchedEffect(trekToOpen, isLoggedIn) {
+            val trekId = trekToOpen ?: return@LaunchedEffect
+            if (!isLoggedIn) return@LaunchedEffect
+            val current = navController.currentBackStackEntry
+            val showing = current?.destination?.hasRoute<Route.TrekDetail>() == true &&
+                current.toRoute<Route.TrekDetail>().trekId == trekId
+            if (!showing) navController.navigate(Route.TrekDetail(trekId, source = "notification"))
+            openTrekId.value = null
         }
         Scaffold(
             bottomBar = {
