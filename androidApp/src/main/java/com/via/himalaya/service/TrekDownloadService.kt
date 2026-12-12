@@ -12,23 +12,33 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.via.himalaya.MainActivity
 import com.via.himalaya.R
+import com.via.himalaya.domain.DownloadGate
 import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.repo.TrekRepository
 import com.via.himalaya.util.Constants
 import com.via.himalaya.util.Result
+import com.via.himalaya.util.downloadFailureReason
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 class TrekDownloadService : Service() {
 
     private val trekRepository: TrekRepository by inject()
     private val tracker: Tracker by inject()
+    private val downloadGate: DownloadGate by inject()
     private val serviceScope = CoroutineScope(Dispatchers.IO + Job())
     private var downloadJob: Job? = null
+
+    /** The trek this service is downloading; it holds [downloadGate] until the run ends. */
+    private var activeTrekId: String? = null
+
+    /** The newest start this service received, so the run's end stops the service whatever came after. */
+    private var lastStartId = 0
     
     private lateinit var notificationManager: NotificationManager
     private var notificationBuilder: NotificationCompat.Builder? = null
@@ -59,34 +69,64 @@ class TrekDownloadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val trekId = intent?.getStringExtra(EXTRA_TREK_ID) ?: return START_NOT_STICKY
-        val trekName = intent.getStringExtra(EXTRA_TREK_NAME) ?: "Trek"
+        lastStartId = startId
+        val trekId = intent?.getStringExtra(EXTRA_TREK_ID)
+        val trekName = intent?.getStringExtra(EXTRA_TREK_NAME) ?: "Trek"
+
+        // One download at a time, app-wide. A second start (a double tap, or a
+        // background update holding the gate) is turned away. It used to launch a
+        // second job, which made Mapbox cancel the first, and the first job's
+        // stopSelf() then killed the second ("z0 was cancelled").
+        if (trekId == null || !downloadGate.tryClaim(trekId)) {
+            // startForegroundService() must be answered with startForeground(),
+            // even by a start that does no work.
+            val current = notificationBuilder?.build() ?: createNotification(trekName, 0)
+            startForeground(NOTIFICATION_ID, current)
+            if (activeTrekId == null) stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        activeTrekId = trekId
 
         // Start foreground service with initial notification
         val notification = createNotification(trekName, 0)
         startForeground(NOTIFICATION_ID, notification)
 
-        // Start download
         downloadJob = serviceScope.launch {
             try {
                 downloadTrek(trekId, trekName)
+            } catch (e: CancellationException) {
+                // Android stopped the service: a stop, not a failure.
+                tracker.track(Constants.Events.DOWNLOAD_CANCELLED, mapOf("trek_id" to trekId))
+                downloadGate.release(trekId)
+                throw e
             } catch (e: Exception) {
                 trackFailed(trekId, e.message)
                 updateNotification(trekName, -1, "Download failed: ${e.message}")
-                stopSelf()
             }
+            finishRun(trekId)
         }
 
         return START_NOT_STICKY
+    }
+
+    /**
+     * Ends the run on the main thread, where starts arrive: the gate is given back
+     * and the service stopped in one step, so a start cannot claim the gate and
+     * then be stopped with this run. The final notification stays.
+     */
+    private suspend fun finishRun(trekId: String) = withContext(Dispatchers.Main) {
+        downloadGate.release(trekId)
+        activeTrekId = null
+        stopForeground(STOP_FOREGROUND_DETACH)
+        stopSelf(lastStartId)
     }
 
     private suspend fun downloadTrek(trekId: String, trekName: String) {
         val trekResult = trekRepository.getTrek(trekId)
         val startedAt = System.currentTimeMillis()
         if (trekResult !is Result.Success || trekResult.data == null) {
-            trackFailed(trekId, trekResult.message ?: "trek details")
+            trackFailed(trekId, "Error fetching trek details: ${trekResult.message}")
             updateNotification(trekName, -1, "Failed to fetch trek details")
-            stopSelf()
             return
         }
         val trek = trekResult.data
@@ -105,22 +145,24 @@ class TrekDownloadService : Service() {
                         "seconds" to ((System.currentTimeMillis() - startedAt) / 1000).toString()
                     )
                 )
-                updateNotification(trekName, 100, "Download complete!")
+                updateNotification(trekName, 100, "Download complete!", done = true)
             } else {
                 trackFailed(trekId, result.message)
                 updateNotification(trekName, -1, "Download failed: ${result.message ?: "please try again"}")
             }
 
         }
-        // Stop service after a short delay
-        delay(1000)
-        stopSelf()
     }
 
-    private fun trackFailed(trekId: String, reason: String?) = tracker.track(
+    /** [error] is the exact message; `reason` is its short code (no_network, timeout, map_tiles...). */
+    private fun trackFailed(trekId: String, error: String?) = tracker.track(
         Constants.Events.DOWNLOAD_FAILED,
-        // Firebase caps a parameter value at 100 characters.
-        mapOf("trek_id" to trekId, "reason" to (reason ?: "unknown").take(100))
+        mapOf(
+            "trek_id" to trekId,
+            "reason" to downloadFailureReason(error),
+            // Firebase caps a parameter value at 100 characters.
+            "error" to (error ?: "unknown").take(100)
+        )
     )
 
     private fun createNotificationChannel() {
@@ -174,10 +216,19 @@ class TrekDownloadService : Service() {
         return notificationBuilder?.build()
     }
 
-    private fun updateNotification(trekName: String, progress: Int, message: String? = null) {
+    /** [done] marks success: the notification stops being ongoing and can be swiped away. */
+    private fun updateNotification(trekName: String, progress: Int, message: String? = null, done: Boolean = false) {
         val notification = notificationBuilder?.apply {
             setContentText(message ?: if (progress >= 0) "Progress: $progress%" else "Starting download...")
-            if (progress in 0..100) {
+            if (done) {
+                setProgress(0, 0, false)
+                setOngoing(false)
+                setAutoCancel(true)
+                setSmallIcon(android.R.drawable.stat_sys_download_done)
+            }
+            if (done) {
+                // already set above
+            } else if (progress in 0..100) {
                 setProgress(100, progress, false)
             } else if (progress == -1) {
                 setProgress(0, 0, false)
@@ -195,5 +246,7 @@ class TrekDownloadService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         downloadJob?.cancel()
+        // The run gives the gate back when it ends; this covers a run cut short.
+        activeTrekId?.let { downloadGate.release(it) }
     }
 }

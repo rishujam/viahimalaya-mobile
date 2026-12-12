@@ -39,6 +39,8 @@ object Constants {
         /** The trek is on the phone, map tiles and all. */
         const val DOWNLOAD_COMPLETE = "download_complete"
         const val DOWNLOAD_FAILED = "download_failed"
+        // The download was stopped (the service was destroyed), not a failure.
+        const val DOWNLOAD_CANCELLED = "download_cancelled"
         /** Start Trek tapped, with location allowed; in_area = yes | no. */
         const val TREK_START = "trek_start"
     }

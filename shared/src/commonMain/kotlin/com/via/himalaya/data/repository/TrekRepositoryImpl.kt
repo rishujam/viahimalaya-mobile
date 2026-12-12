@@ -13,6 +13,7 @@ import com.via.himalaya.data.models.TreksData
 import com.via.himalaya.data.models.VResponse
 import com.via.himalaya.data.local.OfflineMapManager
 import com.via.himalaya.data.remote.ApiConfig
+import com.via.himalaya.domain.DownloadGate
 import com.via.himalaya.domain.model.RouteNetwork
 import com.via.himalaya.domain.model.TrekGeoData
 import com.via.himalaya.domain.model.TrekGeometry
@@ -54,6 +55,7 @@ class TrekRepositoryImpl(
     private val fileDownloader: FileDownloader,
     private val offlineMapManager: OfflineMapManager?,
     private val apiConfig: ApiConfig,
+    private val downloadGate: DownloadGate,
 ) : TrekRepository {
 
     companion object {
@@ -381,6 +383,9 @@ class TrekRepositoryImpl(
                 onProgress(1.0f)
                 Result.Success(true)
             }
+        } catch (e: CancellationException) {
+            // Stopped, not failed: the caller decides what a stop means.
+            throw e
         } catch (e: Exception) {
             println("TrekRepository: Error downloading trek offline: ${e.message}")
             Result.Error("Error downloading trek offline: ${e.message}", 500)
@@ -444,7 +449,9 @@ class TrekRepositoryImpl(
         if (current) return@withLock Result.Success(null)
 
         println("TrekRepository: Refreshing download of $trekId (have ${local.routesUpdatedAt}, server ${trek.routesUpdatedAt})")
-        when (val result = downloadTrekOffline(trek) { }) {
+        // Waits for a download the user started: both fetch the same style pack,
+        // and Mapbox cancels one when the other starts.
+        when (val result = downloadGate.runExclusive(trekId) { downloadTrekOffline(trek) { } }) {
             is Result.Success -> Result.Success(trek)
             else -> Result.Error(result.message ?: "Could not refresh $trekId", result.code ?: 500)
         }

@@ -1,9 +1,12 @@
 package com.via.himalaya.presentation.trekDetail
 
+import com.via.himalaya.util.userErrorMessage
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CoroutineScope
 import com.via.himalaya.util.Constants
 import com.via.himalaya.domain.Tracker
+import com.via.himalaya.domain.DownloadGate
+import com.via.himalaya.domain.NetworkMonitor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.via.himalaya.data.local.UserPreferences
@@ -40,7 +43,9 @@ class TrekDetailViewModel(
     private val authRepository: FirebaseAuthRepository,
     private val appConfigRepository: AppConfigRepository,
     private val userPreferences: UserPreferences,
-    private val tracker: Tracker
+    private val tracker: Tracker,
+    private val downloadGate: DownloadGate,
+    private val networkMonitor: NetworkMonitor
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TrekDetailScreenUIState())
@@ -50,6 +55,14 @@ class TrekDetailViewModel(
 
     init {
         observeFeatures()
+        observeDownloads()
+    }
+
+    /** Which trek is downloading anywhere in the app: Download is disabled while one is. */
+    private fun observeDownloads() = viewModelScope.launch {
+        downloadGate.current.collect { trekId ->
+            _state.update { it.copy(downloadingTrekId = trekId) }
+        }
     }
 
     /**
@@ -161,7 +174,7 @@ class TrekDetailViewModel(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    errorToast = trek.message
+                    errorToast = userErrorMessage(trek.message)
                 )
             }
         }
@@ -217,7 +230,7 @@ class TrekDetailViewModel(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    errorToast = if (network == null) result.message else "Could not read this trek's route"
+                    errorToast = if (network == null) userErrorMessage(result.message) else "Could not read this trek's route"
                 )
             }
             return@launch
@@ -421,6 +434,15 @@ class TrekDetailViewModel(
                     Constants.Events.DOWNLOAD_CLICK, mapOf("trek_id" to trek.id, "result" to result)
                 )
                 when {
+                    // One download at a time; the button is disabled too, this
+                    // covers a tap that landed as the gate was taken.
+                    downloadGate.current.value != null -> {
+                        logClick("busy")
+                        _state.update {
+                            it.copy(errorToast = "Another trek is downloading. Please wait for it to finish.")
+                        }
+                    }
+
                     downloadedTreks?.any { it.id == trek.id } == true -> {
                         logClick("already_downloaded")
                         _state.update {
@@ -432,6 +454,13 @@ class TrekDetailViewModel(
                         logClick("limit_reached")
                         _state.update {
                             it.copy(errorToast = "Maximum 3 treks can be downloaded. Please delete a trek to download more.")
+                        }
+                    }
+
+                    !networkMonitor.isOnline() -> {
+                        logClick("no_network")
+                        _state.update {
+                            it.copy(errorToast = "No internet connection. Connect and try again.")
                         }
                     }
 

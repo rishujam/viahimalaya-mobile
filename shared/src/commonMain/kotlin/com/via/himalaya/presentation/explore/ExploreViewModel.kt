@@ -1,5 +1,6 @@
 package com.via.himalaya.presentation.explore
 
+import com.via.himalaya.util.userErrorMessage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.via.himalaya.domain.Tracker
@@ -141,7 +142,7 @@ class ExploreViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            errorToast = treks.message
+                            errorToast = userErrorMessage(treks.message)
                         )
                     }
                 }
@@ -199,7 +200,7 @@ class ExploreViewModel(
             _state.update {
                 it.copy(
                     isSearchLoading = false,
-                    errorToast = "No treks found: ${result.message}"
+                    errorToast = userErrorMessage(result.message, fallback = "No treks found")
                 )
             }
         }

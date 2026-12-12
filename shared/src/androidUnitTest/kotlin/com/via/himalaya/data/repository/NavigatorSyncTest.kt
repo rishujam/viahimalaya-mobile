@@ -1,5 +1,6 @@
 package com.via.himalaya.data.repository
 
+import com.via.himalaya.domain.DownloadGate
 import com.via.himalaya.data.local.FileDownloader
 import com.via.himalaya.data.local.NavigatorDao
 import com.via.himalaya.data.local.TrekDao
@@ -89,7 +90,8 @@ class NavigatorSyncTest {
         navigatorDao = dao,
         fileDownloader = NoFiles,
         offlineMapManager = null,
-        apiConfig = ApiConfig(baseUrl = "https://example.test", apiKey = "key")
+        apiConfig = ApiConfig(baseUrl = "https://example.test", apiKey = "key"),
+        downloadGate = DownloadGate()
     )
 
     private fun hike(id: String, points: Int) = NavigatorTrek(

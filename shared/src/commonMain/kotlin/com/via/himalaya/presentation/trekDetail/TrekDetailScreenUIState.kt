@@ -12,6 +12,8 @@ data class TrekDetailScreenUIState(
     val trek: TrekDetail? = null,
     val isLoading: Boolean = false,
     val errorToast: String? = null,
+    /** The trek downloading anywhere in the app, or null: Download is disabled while set. */
+    val downloadingTrekId: String? = null,
     val messageDisplay: String? = null,
     /** The trek's sections, from its routes file. Null until it loads. */
     val network: RouteNetwork? = null,

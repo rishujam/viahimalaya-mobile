@@ -1,5 +1,7 @@
 package com.via.himalaya.ui.screens
 
+import androidx.compose.runtime.mutableLongStateOf
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -834,9 +836,22 @@ fun TrekDetailScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
+                                // One download at a time, app-wide: disabled while any
+                                // trek downloads, and a second tap within a second is
+                                // dropped before it reaches the service.
+                                var lastDownloadTap by remember { mutableLongStateOf(0L) }
+                                val downloadingThis = state.trek != null &&
+                                    state.downloadingTrekId == state.trek?.id
                                 SecondaryButton(
-                                    text = "Download",
-                                    onClick = { onDownloadHikeClick() },
+                                    text = if (downloadingThis) "Downloading…" else "Download",
+                                    onClick = {
+                                        val now = SystemClock.elapsedRealtime()
+                                        if (now - lastDownloadTap >= DOWNLOAD_TAP_DEBOUNCE_MS) {
+                                            lastDownloadTap = now
+                                            onDownloadHikeClick()
+                                        }
+                                    },
+                                    enabled = state.downloadingTrekId == null,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -1204,3 +1219,6 @@ private fun TrekMessageBanner(
         }
     }
 }
+
+/** Taps on Download closer together than this count as one. */
+private const val DOWNLOAD_TAP_DEBOUNCE_MS = 1_000L
