@@ -25,6 +25,12 @@ data class HikeRecording(
     val trekName: String,
     val navigatorTrekId: String,
     val lastLocation: Loc? = null,
+    /** The way in's distance (start to finish, or to the goal); 0 when unknown. */
+    val routeKm: Double = 0.0,
+    /** How far along it the hiker has got; only goes forward. */
+    val doneKm: Double = 0.0,
+    /** The last fix was over 200 m from the route. */
+    val offTrail: Boolean = false,
 )
 
 /**
@@ -60,15 +66,25 @@ class HikeRecorder(
      * Starts recording [trekId] for [user]. False if a hike is already recording
      * (on any trek): it carries on, and no second one starts.
      */
-    fun start(trekId: String, trekName: String, user: String): Boolean {
+    fun start(
+        trekId: String,
+        trekName: String,
+        user: String,
+        routeLine: List<List<Double>> = emptyList(),
+        routeKm: Double = 0.0,
+    ): Boolean {
         val now = Clock.System.now().toEpochMilliseconds()
         val navigatorTrek = NavigatorTrek(id = "$user/$now", trekId = trekId, user = user)
-        val started = HikeRecording(trekId, trekName, navigatorTrek.id)
+        val progress = RouteProgress(routeLine, routeKm)
+        val started = HikeRecording(
+            trekId, trekName, navigatorTrek.id,
+            routeKm = if (progress.isUsable) routeKm else 0.0
+        )
         if (!_recording.compareAndSet(null, started)) return false
 
         sensorListener.startListening()
         keepAlive.start(trekName)
-        locationJob = scope.launch { record(navigatorTrek) }
+        locationJob = scope.launch { record(navigatorTrek, progress) }
         return true
     }
 
@@ -83,7 +99,7 @@ class HikeRecorder(
      * time. A process killed mid-hike loses at most that many. The list is this
      * hike's own, so a Stop and a quick Start cannot mix two hikes' points.
      */
-    private suspend fun record(navigatorTrek: NavigatorTrek) {
+    private suspend fun record(navigatorTrek: NavigatorTrek, progress: RouteProgress) {
         val pending = mutableListOf<Point>()
         suspend fun write() {
             if (pending.isEmpty()) return
@@ -97,7 +113,14 @@ class HikeRecorder(
         try {
             trekRepository.saveNavigatorTrek(navigatorTrek)
             locationEmitter.getLiveLocationStream().collect { location ->
-                _recording.update { it?.copy(lastLocation = location) }
+                val reading = progress.update(location.lon, location.lat)
+                _recording.update { current ->
+                    current?.copy(
+                        lastLocation = location,
+                        doneKm = reading?.doneKm ?: current.doneKm,
+                        offTrail = reading?.offTrail ?: false,
+                    )
+                }
                 pending += point(location)
                 if (pending.size >= POINTS_PER_WRITE) write()
             }

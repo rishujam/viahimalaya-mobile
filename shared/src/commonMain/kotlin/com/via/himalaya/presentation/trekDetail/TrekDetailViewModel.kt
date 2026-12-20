@@ -331,7 +331,9 @@ class TrekDetailViewModel(
         val started = running == null && hikeRecorder.start(
             trekId = trekId,
             trekName = _state.value.trek?.name ?: "your trek",
-            user = _state.value.userEmail.orEmpty()
+            user = _state.value.userEmail.orEmpty(),
+            routeLine = _state.value.routeView?.inLine.orEmpty(),
+            routeKm = _state.value.routeView?.km ?: 0.0
         )
         if (!started) {
             // One hike at a time: a hike on another trek is still recording.

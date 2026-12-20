@@ -35,7 +35,9 @@ data class RouteView(
      * (RouteNetwork.finishAt); 0 otherwise. Shown as "+ X km out", so the way-in
      * figure reads the same as before any finish was picked.
      */
-    val outKm: Double = 0.0
+    val outKm: Double = 0.0,
+    /** The way in as one line, like [km]: what the recording notification's bar measures. */
+    val inLine: List<List<Double>> = emptyList()
 ) {
     companion object {
         fun of(network: RouteNetwork, steps: List<RouteStep>): RouteView {
@@ -49,7 +51,8 @@ data class RouteView(
                 profile = network.profile(steps),
                 km = network.km(wayIn),
                 climbM = network.climbM(wayIn),
-                outKm = network.km(wayOut)
+                outKm = network.km(wayOut),
+                inLine = network.line(wayIn)
             )
         }
     }
