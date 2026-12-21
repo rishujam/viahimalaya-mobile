@@ -58,27 +58,21 @@ import org.koin.compose.koinInject
 //TODO - Local Notifications while trekking to let them know how much left - P3
 //TODO - Sun position using DEM - P3
 //TODO - Campsite using DEM - P2
-//TODO - Users can add POI - P4
-//TODO - Filter treks based on no of days it will take
+//TODO - Filter treks based on no of days it will take and Also show season of trek
 //TODO - A different version of Explore page which will show map of treks just like google map for treks - P3
 //Features End
 
-//TODO - Collect the sensor and location data of the trekker locally
-        //Create table to store path followed by user mapped to trek id - Done need to test
 //TODO - Add view on google maps for a POI (the destination)
 //TODO - When notification permission denied 2 times navigate to settings
 //TODO - When notification permission allowed start the download instead of toast
 //TODO - Rate and comment on viewpoint - offline first sync it later when internet is there.
         //Create api for comment/rate POI
-//TODO - Create test trek
 //TODO - SignIn Page improved video branding
-//TODO - Listen to location only when device is moving - optimize battery
 //TODO - Font fix all over the app
 //TODO - Profile Page
         //User Pref: Create datastore to store profile object (email, name, treks, distance)
 //TODO - Before showing the list in downloaded treks make sure trek is fully downloaded if not remove the trek meta data
 //TODO - Thumbnail is not downloaded when trek is downloaded
-//TODO - AI Enabled search using local model if possible
 //TODO - GeoFencing for sending notifications
 
 class MainActivity : ComponentActivity() {
