@@ -65,13 +65,13 @@ object DummyLocationEmitter {
     ): Double {
         val earthRadius = 6371000.0 // Earth radius in meters
         
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
+        val dLat = ((lat2 - lat1) * kotlin.math.PI / 180.0)
+        val dLon = ((lon2 - lon1) * kotlin.math.PI / 180.0)
         
         val sinDLat = kotlin.math.sin(dLat / 2)
         val sinDLon = kotlin.math.sin(dLon / 2)
-        val cosLat1 = kotlin.math.cos(Math.toRadians(lat1))
-        val cosLat2 = kotlin.math.cos(Math.toRadians(lat2))
+        val cosLat1 = kotlin.math.cos(((lat1) * kotlin.math.PI / 180.0))
+        val cosLat2 = kotlin.math.cos(((lat2) * kotlin.math.PI / 180.0))
         
         val a = sinDLat * sinDLat + cosLat1 * cosLat2 * sinDLon * sinDLon
         

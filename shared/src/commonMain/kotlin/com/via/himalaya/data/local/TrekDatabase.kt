@@ -1,5 +1,6 @@
 package com.via.himalaya.data.local
 
+import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -14,6 +15,8 @@ import com.via.himalaya.data.models.TrekPlan
     entities = [TrekDetail::class, TrekPlan::class, CustomPoi::class],
     version = 6
 )
+// Room generates the actual constructor per platform; needed for iOS (non-Android) builds.
+@ConstructedBy(TrekDatabaseConstructor::class)
 @TypeConverters(
     DoubleListTypeConverter::class,
     PlannedDayListTypeConverter::class

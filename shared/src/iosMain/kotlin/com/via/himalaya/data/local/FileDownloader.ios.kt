@@ -3,15 +3,22 @@ package com.via.himalaya.data.local
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.utils.io.core.readBytes
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import platform.Foundation.NSData
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
+import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
+import platform.posix.memcpy
 
+@OptIn(ExperimentalForeignApi::class)
 class IosFileDownloader(
     private val httpClient: HttpClient
 ) : FileDownloader {
@@ -51,14 +58,16 @@ class IosFileDownloader(
                     return@withContext null
                 }
                 
-                val nsData = platform.Foundation.NSData.dataWithContentsOfFile(filePath)
+                val nsData = NSData.dataWithContentsOfFile(filePath)
                 if (nsData == null) {
                     println("FileDownloader: Failed to read file data: $filePath")
                     return@withContext null
                 }
-                
+
                 val bytes = ByteArray(nsData.length.toInt())
-                nsData.getBytes(bytes.refTo(0), nsData.length)
+                if (bytes.isNotEmpty()) {
+                    bytes.usePinned { pinned -> memcpy(pinned.addressOf(0), nsData.bytes, nsData.length) }
+                }
                 val content = bytes.decodeToString()
                 
                 println("FileDownloader: File read successfully from $filePath")
@@ -93,10 +102,10 @@ class IosFileDownloader(
         }
     }
     
-    private fun ByteArray.toNSData(): platform.Foundation.NSData {
-        return platform.Foundation.NSData.create(
-            bytes = this.refTo(0),
-            length = this.size.toULong()
-        )
+    private fun ByteArray.toNSData(): NSData {
+        if (isEmpty()) return NSData()
+        return usePinned { pinned ->
+            NSData.create(bytes = pinned.addressOf(0), length = size.toULong())
+        }
     }
 }

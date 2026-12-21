@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinCocoapods)
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
@@ -22,25 +21,15 @@ kotlin {
             }
         }
     }
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
-
-    cocoapods {
-        summary = "Some description for the Shared Module"
-        homepage = "Link to the Shared Module homepage"
-        version = "1.0"
-        ios.deploymentTarget = "16.0"
-        podfile = project.file("../iosApp/Podfile")
-        framework {
-            baseName = "shared"
+    // iOS: a static framework built straight into Xcode by the iosApp's Run Script
+    // phase (:shared:embedAndSignAppleFrameworkForXcode). No CocoaPods: its trunk is
+    // read-only from December 2026, and Firebase now ships for iOS only through Swift
+    // Package Manager. The native Firebase SDK GitLive wraps is linked by the app (SPM).
+    listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"  // capital S: SKIE's Swift would read "shared" as an object's .shared
             isStatic = true
         }
-        // NOTE: Do not declare pod("FirebaseAuth") here. GitLive's firebase-auth
-        // klib already ships the iOS cinterop bindings; redeclaring the pod makes
-        // Kotlin expect a cinterop klib it can't produce without a CocoaPods sync.
-        // The actual Firebase pods are linked via the iosApp Podfile (resolved at
-        // app-link time, which is fine for this static framework).
     }
 
     room {
