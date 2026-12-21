@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.via.himalaya.data.models.Trek
@@ -233,8 +234,10 @@ fun ExploreScreen(
                 onValueChange = { searchQuery = it },
                 placeholder = {
                     Text(
-                        "Search treks",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "Search treks or filter by place",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 leadingIcon = {

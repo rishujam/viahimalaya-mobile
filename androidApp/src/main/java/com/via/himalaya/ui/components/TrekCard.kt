@@ -138,13 +138,25 @@ fun CarouselTrekCard(
                 contentScale = ContentScale.Crop
             ) {
                 val state = painter.state
-                if (state is AsyncImagePainter.State.Loading || state is AsyncImagePainter.State.Error) {
+                // No image URL, or the image failed to load: a plain box saying so,
+                // rather than a grey box that looks like it is still loading.
+                val noImage = trek.imageUrl.isNullOrBlank() || state is AsyncImagePainter.State.Error
+                if (noImage || state is AsyncImagePainter.State.Loading) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Color.DarkGray)
                             .blur(10.dp)
                     )
+                    if (noImage) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "No image",
+                                color = Color.White.copy(alpha = 0.7f),
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
                 } else {
                     SubcomposeAsyncImageContent()
                 }
