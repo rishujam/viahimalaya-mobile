@@ -13,11 +13,7 @@ import androidx.core.app.NotificationCompat
 import com.via.himalaya.MainActivity
 import com.via.himalaya.R
 import com.via.himalaya.domain.DownloadGate
-import com.via.himalaya.domain.Tracker
-import com.via.himalaya.domain.repo.TrekRepository
-import com.via.himalaya.util.Constants
-import com.via.himalaya.util.Result
-import com.via.himalaya.util.downloadFailureReason
+import com.via.himalaya.domain.TrekDownloader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +24,7 @@ import org.koin.android.ext.android.inject
 
 class TrekDownloadService : Service() {
 
-    private val trekRepository: TrekRepository by inject()
-    private val tracker: Tracker by inject()
+    private val trekDownloader: TrekDownloader by inject()
     private val downloadGate: DownloadGate by inject()
     private val serviceScope = CoroutineScope(Dispatchers.IO + Job())
     private var downloadJob: Job? = null
@@ -95,13 +90,9 @@ class TrekDownloadService : Service() {
             try {
                 downloadTrek(trekId, trekName)
             } catch (e: CancellationException) {
-                // Android stopped the service: a stop, not a failure.
-                tracker.track(Constants.Events.DOWNLOAD_CANCELLED, mapOf("trek_id" to trekId))
+                // Android stopped the service: a stop, not a failure (TrekDownloader logs it).
                 downloadGate.release(trekId)
                 throw e
-            } catch (e: Exception) {
-                trackFailed(trekId, e.message)
-                updateNotification(trekName, -1, "Download failed: ${e.message}")
             }
             finishRun(trekId)
         }
@@ -121,49 +112,19 @@ class TrekDownloadService : Service() {
         stopSelf(lastStartId)
     }
 
+    /** The shared run (TrekDownloader); this service only adds the notification. */
     private suspend fun downloadTrek(trekId: String, trekName: String) {
-        val trekResult = trekRepository.getTrek(trekId)
-        val startedAt = System.currentTimeMillis()
-        if (trekResult !is Result.Success || trekResult.data == null) {
-            trackFailed(trekId, "Error fetching trek details: ${trekResult.message}")
-            updateNotification(trekName, -1, "Failed to fetch trek details")
-            return
+        val outcome = trekDownloader.download(trekId) { percent ->
+            updateNotification(trekName, percent, "Downloading...")
         }
-        val trek = trekResult.data
-        trek?.let {
-            // Download trek offline with progress updates
-            val result = trekRepository.downloadTrekOffline(trek) { progress ->
-                val progressPercent = (progress * 100).toInt()
-                updateNotification(trekName, progressPercent, "Downloading...")
-            }
-            // It used to say "Download complete!" whatever came back.
-            if (result is Result.Success) {
-                tracker.track(
-                    Constants.Events.DOWNLOAD_COMPLETE,
-                    mapOf(
-                        "trek_id" to trekId,
-                        "seconds" to ((System.currentTimeMillis() - startedAt) / 1000).toString()
-                    )
-                )
+        when (outcome) {
+            is TrekDownloader.Outcome.Done ->
                 updateNotification(trekName, 100, "Download complete!", done = true)
-            } else {
-                trackFailed(trekId, result.message)
-                updateNotification(trekName, -1, "Download failed: ${result.message ?: "please try again"}")
-            }
-
+            is TrekDownloader.Outcome.Failed -> updateNotification(trekName, -1, outcome.message)
+            // The gate is claimed in onStartCommand, so download() never answers Busy.
+            is TrekDownloader.Outcome.Busy -> Unit
         }
     }
-
-    /** [error] is the exact message; `reason` is its short code (no_network, timeout, map_tiles...). */
-    private fun trackFailed(trekId: String, error: String?) = tracker.track(
-        Constants.Events.DOWNLOAD_FAILED,
-        mapOf(
-            "trek_id" to trekId,
-            "reason" to downloadFailureReason(error),
-            // Firebase caps a parameter value at 100 characters.
-            "error" to (error ?: "unknown").take(100)
-        )
-    )
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

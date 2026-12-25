@@ -13,5 +13,12 @@ package com.via.himalaya.data.remote
  */
 data class ApiConfig(
     val baseUrl: String,
-    val apiKey: String
+    val apiKey: String,
+    /**
+     * The app's build number (Android versionCode, iOS CFBundleVersion) and
+     * "android" / "ios". Sent with hike uploads (X-App-Version, X-Platform) so
+     * the server knows which app recorded a hike. 0 / "" sends nothing.
+     */
+    val appVersion: Int = 0,
+    val platform: String = ""
 )

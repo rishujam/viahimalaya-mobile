@@ -98,6 +98,30 @@ fun AddPlaceButton(
     }
 }
 
+/** The GPS button above "Add a place": back to where the user is. Same style. */
+@Composable
+fun LocateMeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_my_location),
+            contentDescription = "My location",
+            tint = if (enabled) Color.Black else Color.Gray,
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+
 /**
  * The form for adding a place: a photo, a note, where it is, and agreement to
  * the terms.

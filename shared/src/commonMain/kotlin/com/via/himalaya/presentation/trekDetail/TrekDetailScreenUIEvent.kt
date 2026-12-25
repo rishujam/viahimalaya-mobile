@@ -30,4 +30,14 @@ sealed class TrekDetailScreenUIEvent {
 
     /** The trailhead question was cancelled: the route stays as it is. */
     data object DismissTrailhead : TrekDetailScreenUIEvent()
+
+    /**
+     * The GPS button, once location permission is granted: a fresh fix, then the
+     * camera on the user if they are in the trekking area (recenterOn), or the
+     * "not in the trekking area" prompt if not.
+     */
+    data object LocateMe : TrekDetailScreenUIEvent()
+
+    /** The camera has moved to recenterOn. */
+    data object ClearRecenter : TrekDetailScreenUIEvent()
 }

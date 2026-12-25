@@ -80,7 +80,8 @@ class CustomPoiRepositoryTest {
     }
 
     private class FakeAuth(var user: UserProfile? = UserProfile(email = "a@x.com"), var token: () -> String? = { "tok-123" }) : AuthRepository {
-        override suspend fun signInWithGoogle(idToken: String): Result<UserProfile> = Result.Error("unused", -1)
+        override suspend fun signInWithGoogle(idToken: String, accessToken: String?): Result<UserProfile> = Result.Error("unused", -1)
+        override suspend fun signInWithApple(idToken: String, rawNonce: String, fullName: String?): Result<UserProfile> = Result.Error("unused", -1)
         override suspend fun signOut() {}
         override suspend fun getCurrentUser() = user
         override suspend fun getIdToken() = token()

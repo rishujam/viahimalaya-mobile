@@ -42,7 +42,9 @@ class ViaHimalayaApplication : Application() {
                     single {
                         ApiConfig(
                             baseUrl = BuildConfig.API_BASE_URL,
-                            apiKey = BuildConfig.API_KEY
+                            apiKey = BuildConfig.API_KEY,
+                            appVersion = BuildConfig.VERSION_CODE,
+                            platform = "android"
                         )
                     }
                     // Android-only work behind the "add a place" feature: shrinking

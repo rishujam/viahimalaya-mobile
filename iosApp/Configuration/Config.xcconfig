@@ -1,0 +1,5 @@
+// Build settings for both configurations. The API key lives in Secrets.xcconfig,
+// which is gitignored, like Android's local.properties. Create it with two lines:
+//   VIAHIMALAYA_API_KEY = <the key from local.properties>
+//   MAPBOX_ACCESS_TOKEN = <the pk. token from androidApp/src/main/res/values/mapbox_access_token.xml>
+#include? "Secrets.xcconfig"

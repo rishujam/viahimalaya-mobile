@@ -3,26 +3,112 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 50;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
 		058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557BA273AAA24004C7B11 /* Assets.xcassets */; };
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
+		0744EE6BF7144ED14FB04458 /* AddPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD8DD48BB767D38F290713D /* AddPlace.swift */; };
+		178092CBCA2A2AAFDD0E6576 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0FC7F730275D008E3152778B /* Foundation.framework */; };
+		18CE2A1B20FF6D53D58F27B3 /* TrekMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B43647282CE24C8192CCD1D /* TrekMapView.swift */; };
+		19569F3ED2E34A7E54FA2F78 /* ExploreModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6EED033BE9A6F74707EBCC /* ExploreModel.swift */; };
+		1CDC300010EDC618E09B4A49 /* AuthModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8D87B6E5ED62E17D50BC61 /* AuthModel.swift */; };
+		1D6C0FC820230D20AA0271D7 /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5B2F15F94FB64B49FFDC62A /* Downloads.swift */; };
+		1EF5AC5F7EE390AD5921A251 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 674F2ABA72554E2BB9C7B11E /* Theme.swift */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
+		27ADC838EFC684B15507A028 /* TrekCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B886705DFEEDA2CE57246FF /* TrekCard.swift */; };
+		2DB1AE63E48B9FA956D1C7B0 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = E1E715612CBCDBBC75D953E7 /* GoogleService-Info.plist */; };
 		2E37AFBB29205CCF0509387E /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 5514E3DAA599CC986CC41EBA /* FirebaseCrashlytics */; };
+		32E92534C26BEF3B6499F49F /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D792B5A5F482810278B855 /* AboutView.swift */; };
 		3E0B872AD42F7B231A450E96 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = C8BD171B478E470D80B09C5B /* FirebaseAuth */; };
+		4BFF109B4AA5A10915297CDD /* HikeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55819AE2D06D236A7B6CFEB5 /* HikeActivityAttributes.swift */; };
+		56040C838EAF7F7F09D0F27F /* AreaPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4C23705FF3322BCC7214F6 /* AreaPrompt.swift */; };
+		5B077868D5B876C16F8DF9F6 /* AppUpdatePrompts.swift in Sources */ = {isa = PBXBuildFile; fileRef = E79DFC04B5789971CF0E70D8 /* AppUpdatePrompts.swift */; };
+		5C9A623F4C6ED03B1FBC5E5A /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35509BECDE733E7409CAF9F0 /* NetworkMonitor.swift */; };
+		5F68B5695D99FACF4749D60A /* RouteHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ABAE81B66A0A16CDC6C1267 /* RouteHint.swift */; };
+		6968962C6B320F5C70F3B82B /* TrekDetailModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 232FE61AFC6108A01967C8BE /* TrekDetailModel.swift */; };
+		6B2A6667AE9C98AFDE248F78 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264434355ACFECDF43987C1C /* ProfileView.swift */; };
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
+		8AD1F612E72FE00216D3F26F /* MapboxMaps in Frameworks */ = {isa = PBXBuildFile; productRef = EC2444DEA0B5B233F13D6743 /* MapboxMaps */; };
 		8B97F9338080E01CD274465C /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F699F3F7805E15EC354E8C31 /* FirebaseAnalytics */; };
+		8FB19F52EA5719E189B743ED /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52E053CFADD220A931F35830 /* SignInView.swift */; };
+		9295FC859F212DDF24E7944D /* MapboxOffline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 855CB5715326CC0DE05F95E1 /* MapboxOffline.swift */; };
+		99EE8C47C720910BBD63E8E5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C4A34366820F296F769D3D34 /* PrivacyInfo.xcprivacy */; };
+		9C16B88DFEA2CDBBC46AF8C5 /* HikeActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFC85C1533F1EA0A156E2D3D /* HikeActivityWidget.swift */; };
+		9FD6CA6E89F65961AB73D314 /* MainTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA46DD4F72BBCABA23B46108 /* MainTabs.swift */; };
+		A8A12AB7E1C5F36E762E2B22 /* ExploreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B1A955E4B4847BE9958C73 /* ExploreView.swift */; };
+		AA63CE6A5E2AD6BC1CA52566 /* TrekDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F6FF29B624A5EBAB6B8FAF5 /* TrekDetailView.swift */; };
+		C4E9DA8F8B22B341CA0462B6 /* HikeLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1D7FA40158ACB8BA20445B /* HikeLiveActivity.swift */; };
+		C8EEFFB124E7547D37D4C914 /* ElevationSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6009FAB42666C0F9B842B1D3 /* ElevationSlider.swift */; };
+		CCB9056B8FDDA51A31BEA462 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 0C26C1A2D8C450A343A6BA82 /* GoogleSignIn */; };
+		D438902B9C27284F0C2782FE /* HikeActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55819AE2D06D236A7B6CFEB5 /* HikeActivityAttributes.swift */; };
+		D6E44BC150E17F7D4DB09E7B /* RequestTrekBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DAF5AF82E13012BF2D3FDB /* RequestTrekBanner.swift */; };
+		E1D87079B136CE3F6A5EEF35 /* HikeActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1339CDEF4C1BD235D198693 /* HikeActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		49346BE6D627C9378222BAB8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7555FF73242A565900829871 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 58B36E6B93899F84E597F29E;
+			remoteInfo = HikeActivity;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3EC38EDEBDC9C576F01AB6CA /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E1D87079B136CE3F6A5EEF35 /* HikeActivity.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		058557BA273AAA24004C7B11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		0B43647282CE24C8192CCD1D /* TrekMapView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrekMapView.swift; sourceTree = "<group>"; };
+		0FC7F730275D008E3152778B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		1B886705DFEEDA2CE57246FF /* TrekCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrekCard.swift; sourceTree = "<group>"; };
+		1F6FF29B624A5EBAB6B8FAF5 /* TrekDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrekDetailView.swift; sourceTree = "<group>"; };
 		2152FB032600AC8F00CF470E /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
+		232FE61AFC6108A01967C8BE /* TrekDetailModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrekDetailModel.swift; sourceTree = "<group>"; };
+		264434355ACFECDF43987C1C /* ProfileView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		2ABAE81B66A0A16CDC6C1267 /* RouteHint.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RouteHint.swift; sourceTree = "<group>"; };
+		2E6EED033BE9A6F74707EBCC /* ExploreModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExploreModel.swift; sourceTree = "<group>"; };
+		35509BECDE733E7409CAF9F0 /* NetworkMonitor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
+		38D792B5A5F482810278B855 /* AboutView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		3FD8DD48BB767D38F290713D /* AddPlace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddPlace.swift; sourceTree = "<group>"; };
+		4E4C23705FF3322BCC7214F6 /* AreaPrompt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AreaPrompt.swift; sourceTree = "<group>"; };
+		52E053CFADD220A931F35830 /* SignInView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
+		55819AE2D06D236A7B6CFEB5 /* HikeActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HikeActivityAttributes.swift; sourceTree = "<group>"; };
+		6009FAB42666C0F9B842B1D3 /* ElevationSlider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ElevationSlider.swift; sourceTree = "<group>"; };
+		674F2ABA72554E2BB9C7B11E /* Theme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		67E3C9AEBFA8AC4594FB3DC9 /* Config.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		7555FF7B242A565900829871 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF82242A565900829871 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7B8D87B6E5ED62E17D50BC61 /* AuthModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuthModel.swift; sourceTree = "<group>"; };
+		855CB5715326CC0DE05F95E1 /* MapboxOffline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MapboxOffline.swift; sourceTree = "<group>"; };
+		981ACDF7B72B41B984C7E9CF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A4B1A955E4B4847BE9958C73 /* ExploreView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExploreView.swift; sourceTree = "<group>"; };
+		AA46DD4F72BBCABA23B46108 /* MainTabs.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
+		AB1D7FA40158ACB8BA20445B /* HikeLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HikeLiveActivity.swift; sourceTree = "<group>"; };
+		B1339CDEF4C1BD235D198693 /* HikeActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HikeActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B5B2F15F94FB64B49FFDC62A /* Downloads.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Downloads.swift; sourceTree = "<group>"; };
+		C1DAF5AF82E13012BF2D3FDB /* RequestTrekBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RequestTrekBanner.swift; sourceTree = "<group>"; };
+		C4A34366820F296F769D3D34 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DFC85C1533F1EA0A156E2D3D /* HikeActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HikeActivityWidget.swift; sourceTree = "<group>"; };
+		E1E715612CBCDBBC75D953E7 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		E79DFC04B5789971CF0E70D8 /* AppUpdatePrompts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppUpdatePrompts.swift; sourceTree = "<group>"; };
+		FF36D3AF5B5326C7472DCBC8 /* iosApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -33,6 +119,16 @@
 				3E0B872AD42F7B231A450E96 /* FirebaseAuth in Frameworks */,
 				8B97F9338080E01CD274465C /* FirebaseAnalytics in Frameworks */,
 				2E37AFBB29205CCF0509387E /* FirebaseCrashlytics in Frameworks */,
+				CCB9056B8FDDA51A31BEA462 /* GoogleSignIn in Frameworks */,
+				8AD1F612E72FE00216D3F26F /* MapboxMaps in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DC357C7E9717556362B295D9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				178092CBCA2A2AAFDD0E6576 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -47,11 +143,74 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		1B246D930BE4232C6DFEEC28 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				E896FE3F40CDBD010F4039FA /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		266DCA5F47A39B7B535CBF2E /* screens */ = {
+			isa = PBXGroup;
+			children = (
+				38D792B5A5F482810278B855 /* AboutView.swift */,
+				B5B2F15F94FB64B49FFDC62A /* Downloads.swift */,
+				A4B1A955E4B4847BE9958C73 /* ExploreView.swift */,
+				2E6EED033BE9A6F74707EBCC /* ExploreModel.swift */,
+				264434355ACFECDF43987C1C /* ProfileView.swift */,
+				52E053CFADD220A931F35830 /* SignInView.swift */,
+				1F6FF29B624A5EBAB6B8FAF5 /* TrekDetailView.swift */,
+				232FE61AFC6108A01967C8BE /* TrekDetailModel.swift */,
+			);
+			name = screens;
+			path = screens;
+			sourceTree = "<group>";
+		};
+		51D7B5F2BB379432F63753BF /* components */ = {
+			isa = PBXGroup;
+			children = (
+				3FD8DD48BB767D38F290713D /* AddPlace.swift */,
+				4E4C23705FF3322BCC7214F6 /* AreaPrompt.swift */,
+				6009FAB42666C0F9B842B1D3 /* ElevationSlider.swift */,
+				C1DAF5AF82E13012BF2D3FDB /* RequestTrekBanner.swift */,
+				2ABAE81B66A0A16CDC6C1267 /* RouteHint.swift */,
+				1B886705DFEEDA2CE57246FF /* TrekCard.swift */,
+				0B43647282CE24C8192CCD1D /* TrekMapView.swift */,
+				E79DFC04B5789971CF0E70D8 /* AppUpdatePrompts.swift */,
+			);
+			name = components;
+			path = components;
+			sourceTree = "<group>";
+		};
+		64A2FC3979D9FA2AE629B71E /* util */ = {
+			isa = PBXGroup;
+			children = (
+				35509BECDE733E7409CAF9F0 /* NetworkMonitor.swift */,
+			);
+			name = util;
+			path = util;
+			sourceTree = "<group>";
+		};
+		6D72F761998CC8EB25C1D3BF /* service */ = {
+			isa = PBXGroup;
+			children = (
+				AB1D7FA40158ACB8BA20445B /* HikeLiveActivity.swift */,
+				55819AE2D06D236A7B6CFEB5 /* HikeActivityAttributes.swift */,
+				855CB5715326CC0DE05F95E1 /* MapboxOffline.swift */,
+			);
+			name = service;
+			path = service;
+			sourceTree = "<group>";
+		};
 		7555FF72242A565900829871 = {
 			isa = PBXGroup;
 			children = (
 				7555FF7D242A565900829871 /* iosApp */,
 				7555FF7C242A565900829871 /* Products */,
+				CC6931E3D2692B101FE63411 /* Configuration */,
+				1B246D930BE4232C6DFEEC28 /* Frameworks */,
+				CCABC608088069CA2F2450BE /* HikeActivity */,
 			);
 			sourceTree = "<group>";
 		};
@@ -59,6 +218,7 @@
 			isa = PBXGroup;
 			children = (
 				7555FF7B242A565900829871 /* iosApp.app */,
+				B1339CDEF4C1BD235D198693 /* HikeActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -71,13 +231,92 @@
 				7555FF8C242A565B00829871 /* Info.plist */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
+				E1E715612CBCDBBC75D953E7 /* GoogleService-Info.plist */,
+				F3666573DC5461B66D93359F /* auth */,
+				A6856E822646A26F83E7FAAE /* navigation */,
+				6D72F761998CC8EB25C1D3BF /* service */,
+				C120EB92FA360C8057638AE1 /* ui */,
+				64A2FC3979D9FA2AE629B71E /* util */,
+				C4A34366820F296F769D3D34 /* PrivacyInfo.xcprivacy */,
+				FF36D3AF5B5326C7472DCBC8 /* iosApp.entitlements */,
 			);
 			path = iosApp;
+			sourceTree = "<group>";
+		};
+		A6856E822646A26F83E7FAAE /* navigation */ = {
+			isa = PBXGroup;
+			children = (
+				AA46DD4F72BBCABA23B46108 /* MainTabs.swift */,
+			);
+			name = navigation;
+			path = navigation;
+			sourceTree = "<group>";
+		};
+		C120EB92FA360C8057638AE1 /* ui */ = {
+			isa = PBXGroup;
+			children = (
+				674F2ABA72554E2BB9C7B11E /* Theme.swift */,
+				51D7B5F2BB379432F63753BF /* components */,
+				266DCA5F47A39B7B535CBF2E /* screens */,
+			);
+			name = ui;
+			path = ui;
+			sourceTree = "<group>";
+		};
+		CC6931E3D2692B101FE63411 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				67E3C9AEBFA8AC4594FB3DC9 /* Config.xcconfig */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		CCABC608088069CA2F2450BE /* HikeActivity */ = {
+			isa = PBXGroup;
+			children = (
+				DFC85C1533F1EA0A156E2D3D /* HikeActivityWidget.swift */,
+				981ACDF7B72B41B984C7E9CF /* Info.plist */,
+			);
+			path = HikeActivity;
+			sourceTree = "<group>";
+		};
+		E896FE3F40CDBD010F4039FA /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				0FC7F730275D008E3152778B /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		F3666573DC5461B66D93359F /* auth */ = {
+			isa = PBXGroup;
+			children = (
+				7B8D87B6E5ED62E17D50BC61 /* AuthModel.swift */,
+			);
+			name = auth;
+			path = auth;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		58B36E6B93899F84E597F29E /* HikeActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 142E07948101EE64137104F0 /* Build configuration list for PBXNativeTarget "HikeActivity" */;
+			buildPhases = (
+				61DE6F649F9E15BA00B8DBA7 /* Sources */,
+				DC357C7E9717556362B295D9 /* Frameworks */,
+				E646C4BDBA58DDE545C1ADCF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HikeActivity;
+			productName = HikeActivity;
+			productReference = B1339CDEF4C1BD235D198693 /* HikeActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		7555FF7A242A565900829871 /* iosApp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7555FFA5242A565B00829871 /* Build configuration list for PBXNativeTarget "iosApp" */;
@@ -86,16 +325,21 @@
 				7555FF77242A565900829871 /* Sources */,
 				7555FF79242A565900829871 /* Resources */,
 				834D7EF661098FCEC2364F6E /* Frameworks */,
+				3EC38EDEBDC9C576F01AB6CA /* Embed Foundation Extensions */,
+				442C32E560EC9E7AE40ED57D /* Upload crash symbols (Crashlytics) */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				896DA4562865F6C83712F79B /* PBXTargetDependency */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
 				C8BD171B478E470D80B09C5B /* FirebaseAuth */,
 				F699F3F7805E15EC354E8C31 /* FirebaseAnalytics */,
 				5514E3DAA599CC986CC41EBA /* FirebaseCrashlytics */,
+				0C26C1A2D8C450A343A6BA82 /* GoogleSignIn */,
+				EC2444DEA0B5B233F13D6743 /* MapboxMaps */,
 			);
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871 /* iosApp.app */;
@@ -127,12 +371,15 @@
 			mainGroup = 7555FF72242A565900829871;
 			packageReferences = (
 				C970509B2B9EC8C3D94D42C2 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				E5ADA8617B9B073A39E1BA72 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				EBA6C64657414CBBADB90EF5 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */,
 			);
 			productRefGroup = 7555FF7C242A565900829871 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				7555FF7A242A565900829871 /* iosApp */,
+				58B36E6B93899F84E597F29E /* HikeActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -144,6 +391,15 @@
 			files = (
 				058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */,
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
+				2DB1AE63E48B9FA956D1C7B0 /* GoogleService-Info.plist in Resources */,
+				99EE8C47C720910BBD63E8E5 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E646C4BDBA58DDE545C1ADCF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -168,21 +424,136 @@
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
+		442C32E560EC9E7AE40ED57D /* Upload crash symbols (Crashlytics) */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload crash symbols (Crashlytics)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Uploads the dSYM so Crashlytics can read iOS crash reports, as the Android\n# Gradle plugin does for its mapping. Release builds only; skipped quietly when\n# the Firebase package sits elsewhere (command-line builds with their own\n# package folder), so it can never fail a build.\nif [ \"$CONFIGURATION\" != \"Release\" ]; then exit 0; fi\nRUN=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nif [ -x \"$RUN\" ]; then \"$RUN\"; else echo \"warning: Crashlytics run script not found; dSYM not uploaded\"; fi\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		61DE6F649F9E15BA00B8DBA7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9C16B88DFEA2CDBBC46AF8C5 /* HikeActivityWidget.swift in Sources */,
+				4BFF109B4AA5A10915297CDD /* HikeActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7555FF77242A565900829871 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
 				7555FF83242A565900829871 /* ContentView.swift in Sources */,
+				1CDC300010EDC618E09B4A49 /* AuthModel.swift in Sources */,
+				8FB19F52EA5719E189B743ED /* SignInView.swift in Sources */,
+				5C9A623F4C6ED03B1FBC5E5A /* NetworkMonitor.swift in Sources */,
+				19569F3ED2E34A7E54FA2F78 /* ExploreModel.swift in Sources */,
+				A8A12AB7E1C5F36E762E2B22 /* ExploreView.swift in Sources */,
+				27ADC838EFC684B15507A028 /* TrekCard.swift in Sources */,
+				D6E44BC150E17F7D4DB09E7B /* RequestTrekBanner.swift in Sources */,
+				6B2A6667AE9C98AFDE248F78 /* ProfileView.swift in Sources */,
+				32E92534C26BEF3B6499F49F /* AboutView.swift in Sources */,
+				1EF5AC5F7EE390AD5921A251 /* Theme.swift in Sources */,
+				6968962C6B320F5C70F3B82B /* TrekDetailModel.swift in Sources */,
+				18CE2A1B20FF6D53D58F27B3 /* TrekMapView.swift in Sources */,
+				AA63CE6A5E2AD6BC1CA52566 /* TrekDetailView.swift in Sources */,
+				C8EEFFB124E7547D37D4C914 /* ElevationSlider.swift in Sources */,
+				5F68B5695D99FACF4749D60A /* RouteHint.swift in Sources */,
+				56040C838EAF7F7F09D0F27F /* AreaPrompt.swift in Sources */,
+				9295FC859F212DDF24E7944D /* MapboxOffline.swift in Sources */,
+				1D6C0FC820230D20AA0271D7 /* Downloads.swift in Sources */,
+				D438902B9C27284F0C2782FE /* HikeActivityAttributes.swift in Sources */,
+				C4E9DA8F8B22B341CA0462B6 /* HikeLiveActivity.swift in Sources */,
+				0744EE6BF7144ED14FB04458 /* AddPlace.swift in Sources */,
+				9FD6CA6E89F65961AB73D314 /* MainTabs.swift in Sources */,
+				5B077868D5B876C16F8DF9F6 /* AppUpdatePrompts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		896DA4562865F6C83712F79B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = HikeActivity;
+			target = 58B36E6B93899F84E597F29E /* HikeActivity */;
+			targetProxy = 49346BE6D627C9378222BAB8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		58FC47C9DD09C91C0D0CB106 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7A62M8DUW6;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HikeActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.via.himalaya.HikeActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG WIDGET_EXTENSION";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		6D0D6333E8D87FA5550A3402 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7A62M8DUW6;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HikeActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.via.himalaya.HikeActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = WIDGET_EXTENSION;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		7555FFA3242A565B00829871 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -301,10 +672,13 @@
 		};
 		7555FFA6242A565B00829871 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 67E3C9AEBFA8AC4594FB3DC9 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
+				DEVELOPMENT_TEAM = 7A62M8DUW6;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -325,16 +699,19 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.via.himalaya;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		7555FFA7242A565B00829871 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 67E3C9AEBFA8AC4594FB3DC9 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
+				DEVELOPMENT_TEAM = 7A62M8DUW6;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -355,13 +732,22 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.via.himalaya;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		142E07948101EE64137104F0 /* Build configuration list for PBXNativeTarget "HikeActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D0D6333E8D87FA5550A3402 /* Release */,
+				58FC47C9DD09C91C0D0CB106 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		7555FF76242A565900829871 /* Build configuration list for PBXProject "iosApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -391,9 +777,30 @@
 				minimumVersion = 11.0.0;
 			};
 		};
+		E5ADA8617B9B073A39E1BA72 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.0.0;
+			};
+		};
+		EBA6C64657414CBBADB90EF5 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mapbox/mapbox-maps-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		0C26C1A2D8C450A343A6BA82 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E5ADA8617B9B073A39E1BA72 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
 		5514E3DAA599CC986CC41EBA /* FirebaseCrashlytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C970509B2B9EC8C3D94D42C2 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
@@ -403,6 +810,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C970509B2B9EC8C3D94D42C2 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
+		};
+		EC2444DEA0B5B233F13D6743 /* MapboxMaps */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EBA6C64657414CBBADB90EF5 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */;
+			productName = MapboxMaps;
 		};
 		F699F3F7805E15EC354E8C31 /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -10,6 +10,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
+import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
@@ -39,6 +40,10 @@ class AppConfigRepositoryImpl(
         try {
             val response = apiClient.get("${apiConfig.baseUrl}/api/app-config") {
                 contentType(ContentType.Application.Json)
+                // iOS has its own banner and update rows (banner_ios,
+                // app_update_ios: iOS build numbers, not Android versionCodes).
+                // Android sends nothing, as every installed build already does.
+                if (apiConfig.platform == "ios") parameter("platform", "ios")
                 headers {
                     append(HttpHeaders.Accept, ContentType.Application.Json.toString())
                 }
@@ -52,7 +57,14 @@ class AppConfigRepositoryImpl(
             }
 
             if (response.status.value == 200) {
-                _config.value = response.body<VResponse<AppConfigDto>>().data.toDomain()
+                val dto = response.body<VResponse<AppConfigDto>>().data
+                val config = dto.toDomain()
+                // A server from before ?platform= answers iOS with Android's
+                // app_update, whose versionCodes would lock every iOS build out.
+                // Only an answer marked as iOS may ask iOS to update.
+                _config.value = if (apiConfig.platform == "ios" && dto.platform != "ios") {
+                    config.copy(update = null)
+                } else config
             }
             // Any other status leaves the previous value in place. There is no
             // error state to enter: an empty config and a failed fetch are the

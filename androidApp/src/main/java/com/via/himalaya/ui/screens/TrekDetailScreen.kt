@@ -113,6 +113,7 @@ import com.via.himalaya.domain.model.CustomPoiRules
 import com.via.himalaya.presentation.addPoi.AddPoiUiState
 import com.via.himalaya.presentation.addPoi.AddPoiViewModel
 import com.via.himalaya.ui.components.AddPlaceButton
+import com.via.himalaya.ui.components.LocateMeButton
 import com.via.himalaya.ui.components.AreaPrompt
 import com.via.himalaya.ui.components.RouteHintPin
 import com.via.himalaya.ui.components.TrailheadSheet
@@ -313,6 +314,20 @@ fun TrekDetailScreenRoot(
         },
         onStopHike = { viewModel.onEvent(TrekDetailScreenUIEvent.OnStopHike) },
         onAreaPromptGone = { viewModel.onEvent(TrekDetailScreenUIEvent.ClearAreaPrompt) },
+        onLocateMe = {
+            if (PermissionUtil.hasLocationPermission(context)) {
+                viewModel.onEvent(TrekDetailScreenUIEvent.LocateMe)
+            } else {
+                Toast.makeText(context, "Location permission not granted", Toast.LENGTH_SHORT).show()
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        PermissionUtil.PERMISSION_LOCATION,
+                        PermissionUtil.PERMISSION_LOCATION_PRECISE
+                    )
+                )
+            }
+        },
+        onRecentered = { viewModel.onEvent(TrekDetailScreenUIEvent.ClearRecenter) },
         onRouteHintShown = { viewModel.onEvent(TrekDetailScreenUIEvent.RouteHintShown) },
         onRouteHintGone = { viewModel.onEvent(TrekDetailScreenUIEvent.ClearRouteHint) },
         onMapTap = { point, toleranceM ->
@@ -400,6 +415,8 @@ fun TrekDetailScreen(
     onStartHike: () -> Unit = {},
     onStopHike: () -> Unit = {},
     onAreaPromptGone: () -> Unit = {},
+    onLocateMe: () -> Unit = {},
+    onRecentered: () -> Unit = {},
     onRouteHintShown: () -> Unit = {},
     onRouteHintGone: () -> Unit = {},
     onMapTap: (point: Point, toleranceM: Double) -> Unit = { _, _ -> },
@@ -464,6 +481,22 @@ fun TrekDetailScreen(
                     .build()
             )
         }
+    }
+
+    // The GPS button, in the trekking area: glide to the user, as close as the
+    // map opens at the trailhead.
+    LaunchedEffect(state.recenterOn) {
+        val loc = state.recenterOn ?: return@LaunchedEffect
+        mapViewportState.easeTo(
+            CameraOptions.Builder()
+                .center(Point.fromLngLat(loc.lon, loc.lat))
+                .zoom(16.0)
+                .pitch(45.0)
+                .bearing(0.0)
+                .build(),
+            MapAnimationOptions.mapAnimationOptions { duration(800) }
+        )
+        onRecentered()
     }
 
     // Placing a pin starts from where the place already is, zoomed in far enough
@@ -880,8 +913,8 @@ fun TrekDetailScreen(
         }
 
         // "Add a place" sits just above the sheet, on the side the elevation
-        // slider is not. Waits for the trek: without its bounds there is no
-        // trekking area to check a location against.
+        // slider is not, with the GPS button above it. Both wait for the trek:
+        // without its bounds there is no trekking area to check a location against.
         if (!addPoiState.isPicking) {
             Box(
                 modifier = Modifier
@@ -889,10 +922,16 @@ fun TrekDetailScreen(
                     .padding(start = 16.dp, bottom = aboveSheet + 12.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
-                AddPlaceButton(
-                    onClick = addPoiActions.onAddClick,
-                    enabled = state.trek != null
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LocateMeButton(
+                        onClick = onLocateMe,
+                        enabled = state.trek != null
+                    )
+                    AddPlaceButton(
+                        onClick = addPoiActions.onAddClick,
+                        enabled = state.trek != null
+                    )
+                }
             }
         }
 

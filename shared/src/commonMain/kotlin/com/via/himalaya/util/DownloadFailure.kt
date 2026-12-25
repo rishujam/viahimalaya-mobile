@@ -14,7 +14,12 @@ fun downloadFailureReason(message: String?): String {
         m.isBlank() -> "unknown"
         "unable to resolve host" in m || "no address associated" in m ||
             "failed to connect" in m || "network is unreachable" in m ||
-            "connection reset" in m || "software caused connection abort" in m -> "no_network"
+            "connection reset" in m || "software caused connection abort" in m ||
+            // iOS (NSURLErrorDomain): -1009 offline, -1003 host not found,
+            // -1004 cannot connect, -1005 connection lost.
+            "appears to be offline" in m || "code=-1009" in m ||
+            "hostname could not be found" in m || "could not connect to the server" in m ||
+            "network connection was lost" in m -> "no_network"
         "timeout" in m || "timed out" in m -> "timeout"
         "diskfull" in m || "no space" in m -> "disk_full"
         "offline map style" in m -> "map_style"

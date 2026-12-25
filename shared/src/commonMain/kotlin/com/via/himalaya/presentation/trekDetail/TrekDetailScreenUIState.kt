@@ -43,6 +43,11 @@ data class TrekDetailScreenUIState(
      */
     val showAreaPrompt: Boolean = false,
     /**
+     * Where the GPS button asks the camera to go: the user's fix, in the area.
+     * The screen moves the camera and sends ClearRecenter.
+     */
+    val recenterOn: Loc? = null,
+    /**
      * [lon, lat] for the one-time hint's pin - "tap to add this to your route" -
      * or null. Set once the routes load, if the hint has never been shown and the
      * trek has a path to add; cleared by ClearRouteHint. The screen may skip it

@@ -33,7 +33,9 @@ data class AppConfigDto(
     val features: JsonElement? = null,
     /** Raw JSON for the same reason as [features]; see [toAppUpdate]. */
     @SerialName("app_update")
-    val appUpdate: JsonElement? = null
+    val appUpdate: JsonElement? = null,
+    /** "ios" when the server answered with the iOS rows; absent for Android. */
+    val platform: String? = null
 )
 
 /**

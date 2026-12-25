@@ -8,7 +8,10 @@ import com.via.himalaya.util.Constants
 import com.via.himalaya.util.Result
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
+import dev.gitlive.firebase.auth.AuthCredential
+import dev.gitlive.firebase.auth.FirebaseAuthUserCollisionException
 import dev.gitlive.firebase.auth.GoogleAuthProvider
+import dev.gitlive.firebase.auth.OAuthProvider
 
 /**
  * Firebase-backed [AuthRepository] using the GitLive multiplatform SDK, so the
@@ -20,17 +23,41 @@ class FirebaseAuthRepository(
     private val tracker: Tracker
 ) : AuthRepository {
 
-    override suspend fun signInWithGoogle(idToken: String): Result<UserProfile> {
+    override suspend fun signInWithGoogle(idToken: String, accessToken: String?): Result<UserProfile> =
+        signIn("google", GoogleAuthProvider.credential(idToken = idToken, accessToken = accessToken))
+
+    override suspend fun signInWithApple(idToken: String, rawNonce: String, fullName: String?): Result<UserProfile> =
+        signIn(
+            "apple",
+            OAuthProvider.credential(providerId = "apple.com", accessToken = null, idToken = idToken, rawNonce = rawNonce)
+        ) { user ->
+            // Apple shares the name once, on the first sign-in, and Firebase does
+            // not keep it: saved here, it is the profile's name from then on.
+            val name = fullName?.trim().orEmpty()
+            if (name.isNotEmpty() && user.displayName.isNullOrBlank()) {
+                runCatching { user.updateProfile(displayName = name) }
+            }
+        }
+
+    /**
+     * The Firebase half of every sign-in. [provider] ("google", "apple") goes to
+     * GA4 with a failure; [afterSignIn] runs on the new user before it is read.
+     */
+    private suspend fun signIn(
+        provider: String,
+        credential: AuthCredential,
+        afterSignIn: suspend (FirebaseUser) -> Unit = {}
+    ): Result<UserProfile> {
         return try {
-            val credential = GoogleAuthProvider.credential(idToken = idToken, accessToken = null)
             val user = auth.signInWithCredential(credential).user
             if (user == null) {
                 tracker.track(
                     Constants.Events.SIGN_IN_FAILED,
-                    mapOf("step" to "firebase", "error" to "NoUser", "message" to "no user returned")
+                    mapOf("step" to "firebase", "provider" to provider, "error" to "NoUser", "message" to "no user returned")
                 )
-                return Result.Error("Google sign-in returned no user.", -1)
+                return Result.Error("Sign-in returned no user.", -1)
             }
+            afterSignIn(user)
             tracker.setUser(user.uid)
             Result.Success(user.toUserProfile())
         } catch (e: Exception) {
@@ -39,11 +66,18 @@ class FirebaseAuthRepository(
                 Constants.Events.SIGN_IN_FAILED,
                 mapOf(
                     "step" to "firebase",
+                    "provider" to provider,
                     "error" to (e::class.simpleName ?: "Exception"),
                     "message" to e.message.orEmpty().take(100)
                 )
             )
-            Result.Error(e.message ?: "Google sign-in failed.", -1)
+            // One account per email (Firebase's default): an email that signed in
+            // with Google cannot also sign in with Apple, and the other way round.
+            val message = if (e is FirebaseAuthUserCollisionException) {
+                if (provider == "apple") "This email already uses Google sign-in. Please continue with Google."
+                else "This email already uses Sign in with Apple. Please sign in with Apple."
+            } else e.message ?: "Sign-in failed."
+            Result.Error(message, -1)
         }
     }
 

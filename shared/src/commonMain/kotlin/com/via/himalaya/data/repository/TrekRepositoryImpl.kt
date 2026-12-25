@@ -523,6 +523,8 @@ class TrekRepositoryImpl(
             headers {
                 append(HttpHeaders.Accept, ContentType.Application.Json.toString())
                 append(HttpHeaders.Authorization, "Bearer ${apiConfig.apiKey}")
+                if (apiConfig.appVersion > 0) append("X-App-Version", apiConfig.appVersion.toString())
+                if (apiConfig.platform.isNotEmpty()) append("X-Platform", apiConfig.platform)
             }
             setBody(chunk)
             // A chunk is up to a few hundred KB; the app's 10 s default is too

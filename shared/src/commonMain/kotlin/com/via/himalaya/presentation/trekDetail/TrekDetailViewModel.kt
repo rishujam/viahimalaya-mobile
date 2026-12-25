@@ -199,6 +199,33 @@ class TrekDetailViewModel(
         }
     }
 
+    /**
+     * The GPS button: a fresh fix, then the camera on the user in the trekking
+     * area, or the "not in the trekking area" prompt outside it - shown even
+     * while a hike records, since the user asked where they are.
+     */
+    private fun locateMe() = viewModelScope.launch {
+        locationEmitter.getLocation { response ->
+            when (response) {
+                is LocationResponse.Location -> {
+                    _state.update { it.copy(liveLocation = response.loc) }
+                    checkLocationInBoundingBox(response.loc)
+                    _state.update {
+                        if (it.isNearTrekStart) it.copy(recenterOn = response.loc)
+                        else it.copy(showAreaPrompt = true)
+                    }
+                }
+                // Android turns this into the "turn on location" dialog.
+                is LocationResponse.SettingDisabled -> {
+                    _state.update { it.copy(initialLocation = response) }
+                }
+                is LocationResponse.ErrorFetchingLocation -> {
+                    _state.update { it.copy(errorToast = "Couldn't get your location. Please try again.") }
+                }
+            }
+        }
+    }
+
     private fun checkLocationInBoundingBox(currentLocation: Loc) {
         val trek = _state.value.trek ?: return
         val boundingBox = trek.boundingBox
@@ -421,6 +448,10 @@ class TrekDetailViewModel(
             }
             is TrekDetailScreenUIEvent.ClearAreaPrompt -> {
                 _state.update { it.copy(showAreaPrompt = false) }
+            }
+            is TrekDetailScreenUIEvent.LocateMe -> locateMe()
+            is TrekDetailScreenUIEvent.ClearRecenter -> {
+                _state.update { it.copy(recenterOn = null) }
             }
             is TrekDetailScreenUIEvent.OnMapTap -> onMapTap(event.lon, event.lat, event.toleranceM)
             is TrekDetailScreenUIEvent.RouteHintShown -> {
