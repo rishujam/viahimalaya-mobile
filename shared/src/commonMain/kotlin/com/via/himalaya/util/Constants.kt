@@ -27,6 +27,14 @@ object Constants {
          * cut to GA4's 100 characters.
          */
         const val SIGN_IN_FAILED = "sign_in_failed"
+        /** The account was deleted from Profile; provider = google | apple. */
+        const val ACCOUNT_DELETED = "account_deleted"
+        /**
+         * Account deletion did not finish, or a part of it failed.
+         * step = google | apple (the confirm sheet) | apple_revoke (cancelling
+         * Apple's access; the deletion still goes on) | firebase.
+         */
+        const val ACCOUNT_DELETE_FAILED = "account_delete_failed"
 
         // The funnel: search -> trek_view -> download_click -> download_complete
         // -> trek_start. Firebase stamps each with its time and the account id.

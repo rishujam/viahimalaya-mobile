@@ -107,6 +107,48 @@ class AuthViewModel(
         _state.update { it.copy(errorMessage = null) }
     }
 
+    /**
+     * Deletes the account after the user confirmed with a fresh Google or Apple
+     * sign-in (the platform shows that sheet). Success clears the profile, which
+     * takes the app back to the sign-in screen.
+     */
+    fun deleteAccountWithGoogle(idToken: String, accessToken: String? = null) =
+        finishDelete { authRepository.deleteAccountWithGoogle(idToken, accessToken) }
+
+    fun deleteAccountWithApple(idToken: String, rawNonce: String) =
+        finishDelete { authRepository.deleteAccountWithApple(idToken, rawNonce) }
+
+    private fun finishDelete(delete: suspend () -> Result<Unit>) = viewModelScope.launch {
+        _state.update { it.copy(isLoading = true) }
+        when (val result = delete()) {
+            is Result.Success -> _state.update { it.copy(isLoading = false, userProfile = null) }
+            is Result.Error -> _state.update { it.copy(isLoading = false, errorMessage = result.message) }
+            is Result.Loading -> Unit
+        }
+    }
+
+    /**
+     * Deletion stopped before Firebase: the confirm sheet failed or was closed.
+     * [step] = google | apple. A cancel is neither reported nor shown.
+     */
+    fun onDeleteStopped(step: String, error: String, message: String?, cancelled: Boolean) {
+        if (!cancelled) reportDeleteProblem(step, error, message)
+        _state.update {
+            it.copy(
+                isLoading = false,
+                errorMessage = if (cancelled) null else "Couldn't confirm it's you: ${message ?: error}"
+            )
+        }
+    }
+
+    /** A part of deletion failed that does not stop it (step = apple_revoke). */
+    fun reportDeleteProblem(step: String, error: String, message: String?) {
+        tracker.track(
+            Constants.Events.ACCOUNT_DELETE_FAILED,
+            mapOf("step" to step, "error" to error, "message" to message.orEmpty().take(100))
+        )
+    }
+
     fun signOut() = viewModelScope.launch {
         authRepository.signOut()
         _state.update { it.copy(userProfile = null) }

@@ -104,7 +104,7 @@
 		B1339CDEF4C1BD235D198693 /* HikeActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HikeActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5B2F15F94FB64B49FFDC62A /* Downloads.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Downloads.swift; sourceTree = "<group>"; };
 		C1DAF5AF82E13012BF2D3FDB /* RequestTrekBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RequestTrekBanner.swift; sourceTree = "<group>"; };
-		C4A34366820F296F769D3D34 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C4A34366820F296F769D3D34 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		DFC85C1533F1EA0A156E2D3D /* HikeActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HikeActivityWidget.swift; sourceTree = "<group>"; };
 		E1E715612CBCDBBC75D953E7 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		E79DFC04B5789971CF0E70D8 /* AppUpdatePrompts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppUpdatePrompts.swift; sourceTree = "<group>"; };
@@ -163,7 +163,6 @@
 				1F6FF29B624A5EBAB6B8FAF5 /* TrekDetailView.swift */,
 				232FE61AFC6108A01967C8BE /* TrekDetailModel.swift */,
 			);
-			name = screens;
 			path = screens;
 			sourceTree = "<group>";
 		};
@@ -179,7 +178,6 @@
 				0B43647282CE24C8192CCD1D /* TrekMapView.swift */,
 				E79DFC04B5789971CF0E70D8 /* AppUpdatePrompts.swift */,
 			);
-			name = components;
 			path = components;
 			sourceTree = "<group>";
 		};
@@ -188,7 +186,6 @@
 			children = (
 				35509BECDE733E7409CAF9F0 /* NetworkMonitor.swift */,
 			);
-			name = util;
 			path = util;
 			sourceTree = "<group>";
 		};
@@ -199,7 +196,6 @@
 				55819AE2D06D236A7B6CFEB5 /* HikeActivityAttributes.swift */,
 				855CB5715326CC0DE05F95E1 /* MapboxOffline.swift */,
 			);
-			name = service;
 			path = service;
 			sourceTree = "<group>";
 		};
@@ -248,7 +244,6 @@
 			children = (
 				AA46DD4F72BBCABA23B46108 /* MainTabs.swift */,
 			);
-			name = navigation;
 			path = navigation;
 			sourceTree = "<group>";
 		};
@@ -259,7 +254,6 @@
 				51D7B5F2BB379432F63753BF /* components */,
 				266DCA5F47A39B7B535CBF2E /* screens */,
 			);
-			name = ui;
 			path = ui;
 			sourceTree = "<group>";
 		};
@@ -293,7 +287,6 @@
 			children = (
 				7B8D87B6E5ED62E17D50BC61 /* AuthModel.swift */,
 			);
-			name = auth;
 			path = auth;
 			sourceTree = "<group>";
 		};

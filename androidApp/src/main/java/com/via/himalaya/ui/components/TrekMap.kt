@@ -24,7 +24,8 @@ import com.mapbox.maps.extension.compose.style.layers.generated.LineCapValue
 import com.mapbox.maps.extension.compose.style.layers.generated.LineJoinValue
 import com.mapbox.maps.extension.compose.style.layers.generated.LineLayer
 import com.mapbox.maps.extension.compose.style.sources.GeoJSONData
-import com.mapbox.maps.extension.compose.style.sources.generated.rememberGeoJsonSourceState
+import com.mapbox.maps.extension.compose.style.sources.generated.GeoJsonSourceState
+import androidx.compose.runtime.remember
 import com.mapbox.maps.plugin.gestures.OnMoveListener
 import com.mapbox.maps.plugin.gestures.gestures
 import com.via.himalaya.util.Constants
@@ -94,13 +95,18 @@ fun TrekMap(
     onMapPan: () -> Unit = {},
     content: @Composable MapboxMapScope.() -> Unit = {}
 ) {
-    val trailSource = rememberGeoJsonSourceState(sourceId = "trek-trail-source")
+    // Plain remember, not the saveable rememberGeoJsonSourceState: that one puts
+    // the whole GeoJSON in the saved state, which overflowed Android's ~1 MB
+    // limit on big treks when the app went to the background
+    // (TransactionTooLargeException, 3.2 (23)). The data is set again below on
+    // every composition, so nothing needs saving.
+    val trailSource = remember { GeoJsonSourceState(sourceId = "trek-trail-source") }
     trailSource.data = GeoJSONData(geoJson)
-    val otherPathsSource = rememberGeoJsonSourceState(sourceId = "trek-other-paths-source")
+    val otherPathsSource = remember { GeoJsonSourceState(sourceId = "trek-other-paths-source") }
     otherPathsSource.data = GeoJSONData(otherPathsGeoJson ?: EMPTY_COLLECTION)
-    val roughSource = rememberGeoJsonSourceState(sourceId = "trek-rough-source")
+    val roughSource = remember { GeoJsonSourceState(sourceId = "trek-rough-source") }
     roughSource.data = GeoJSONData(roughGeoJson ?: EMPTY_COLLECTION)
-    val roughOtherPathsSource = rememberGeoJsonSourceState(sourceId = "trek-rough-other-paths-source")
+    val roughOtherPathsSource = remember { GeoJsonSourceState(sourceId = "trek-rough-other-paths-source") }
     roughOtherPathsSource.data = GeoJSONData(roughOtherPathsGeoJson ?: EMPTY_COLLECTION)
 
     // 0 = the usual light line, 1 = fully highlighted; pulses while highlighted.

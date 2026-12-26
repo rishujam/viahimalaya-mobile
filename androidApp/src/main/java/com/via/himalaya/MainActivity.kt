@@ -55,6 +55,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 //Features
+//TODO - In App feedback chat
 //TODO - Local Notifications while trekking to let them know how much left - P3
 //TODO - Sun position using DEM - P3
 //TODO - Campsite using DEM - P2

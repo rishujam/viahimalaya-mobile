@@ -3,6 +3,7 @@ import Shared
 
 struct ProfileView: View {
     @EnvironmentObject private var auth: AuthModel
+    @State private var confirmDelete = false
 
     var body: some View {
         let user = auth.state.userProfile
@@ -49,10 +50,40 @@ struct ProfileView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
+
+                Button(role: .destructive) {
+                    confirmDelete = true
+                } label: {
+                    Text("Delete account").font(.footnote)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.red)
             }
             .padding(16)
+            .disabled(auth.state.isLoading)
+        }
+        .overlay {
+            if auth.state.isLoading { ProgressView().controlSize(.large) }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .alert("Delete your account?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) { auth.deleteAccount() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your ViaHimalaya account will be deleted. You'll sign in once more to confirm it's you. Downloaded maps stay on this phone. This can't be undone.")
+        }
+        .alert(
+            "Account not deleted",
+            isPresented: Binding(
+                get: { auth.state.errorMessage != nil && auth.state.userProfile != nil },
+                set: { if !$0 { auth.consumeError() } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(auth.state.errorMessage ?? "")
+        }
     }
 }
 

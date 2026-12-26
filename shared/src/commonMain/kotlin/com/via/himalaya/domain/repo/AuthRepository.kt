@@ -25,6 +25,16 @@ interface AuthRepository {
 
     suspend fun signOut()
 
+    /**
+     * Deletes the signed-in Firebase account (the sign-in profile only: what the
+     * user sent us stays on the server, no longer tied to an account). Firebase
+     * wants a recent sign-in for this, so it takes a fresh credential from the
+     * same provider and re-confirms with it first. Signs out on success.
+     */
+    suspend fun deleteAccountWithGoogle(idToken: String, accessToken: String?): Result<Unit>
+
+    suspend fun deleteAccountWithApple(idToken: String, rawNonce: String): Result<Unit>
+
     suspend fun getCurrentUser(): UserProfile?
 
     /**

@@ -21,7 +21,7 @@ final class UpdateModel: ObservableObject {
 
 /// The App Store id, from App Store Connect once the app is created there. Until
 /// then Update opens the App Store's updates page.
-let appStoreId = ""
+let appStoreId = "6852180285"
 
 func openAppStore() {
     let link = appStoreId.isEmpty

@@ -2,6 +2,7 @@ import SwiftUI
 import GoogleSignIn
 import AuthenticationServices
 import CryptoKit
+import FirebaseAuth
 import Shared
 
 /// The shared AuthViewModel as SwiftUI sees it: its state, mirrored on the main
@@ -62,7 +63,7 @@ final class AuthModel: ObservableObject {
         let nonce = Self.randomNonce()
         appleNonce = nonce
         request.requestedScopes = [.fullName, .email]
-        request.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        request.nonce = Self.sha256(nonce)
         _ = viewModel.startLoading()
     }
 
@@ -101,6 +102,90 @@ final class AuthModel: ObservableObject {
         return String(bytes.map { charset[Int($0) % charset.count] })
     }
 
+    // MARK: Account deletion
+
+    /// Deletes the account after a fresh sign-in with the provider it uses (Firebase
+    /// wants a recent one). An account with Apple confirms with Apple, so the app's
+    /// Apple access can be cancelled too, as Apple requires.
+    func deleteAccount() {
+        let providers = Auth.auth().currentUser?.providerData.map(\.providerID) ?? []
+        if providers.contains("apple.com") {
+            Task { await deleteWithApple() }
+        } else {
+            deleteWithGoogle()
+        }
+    }
+
+    private func deleteWithGoogle() {
+        guard let presenter = Self.topViewController() else { return }
+        _ = viewModel.startLoading()
+        GIDSignIn.sharedInstance.signIn(withPresenting: presenter) { [weak self] result, error in
+            let idToken = result?.user.idToken?.tokenString
+            let accessToken = result?.user.accessToken.tokenString
+            Task { @MainActor in
+                guard let self else { return }
+                if let error {
+                    self.viewModel.onDeleteStopped(
+                        step: "google",
+                        error: String(describing: type(of: error)),
+                        message: error.localizedDescription,
+                        cancelled: (error as NSError).code == GIDSignInError.canceled.rawValue
+                    )
+                    return
+                }
+                guard let idToken else {
+                    self.viewModel.onDeleteStopped(step: "google", error: "NoIdToken",
+                                                   message: "Google returned no ID token", cancelled: false)
+                    return
+                }
+                GIDSignIn.sharedInstance.signOut()
+                _ = self.viewModel.deleteAccountWithGoogle(idToken: idToken, accessToken: accessToken)
+            }
+        }
+    }
+
+    private func deleteWithApple() async {
+        _ = viewModel.startLoading()
+        let nonce = Self.randomNonce()
+        let credential: ASAuthorizationAppleIDCredential
+        do {
+            credential = try await AppleConfirm().run(nonceHash: Self.sha256(nonce))
+        } catch {
+            viewModel.onDeleteStopped(
+                step: "apple",
+                error: String(describing: type(of: error)),
+                message: error.localizedDescription,
+                cancelled: (error as? ASAuthorizationError)?.code == .canceled
+            )
+            return
+        }
+        guard let tokenData = credential.identityToken,
+              let idToken = String(data: tokenData, encoding: .utf8) else {
+            viewModel.onDeleteStopped(step: "apple", error: "NoIdToken",
+                                      message: "Apple returned no ID token", cancelled: false)
+            return
+        }
+        // Cancels the app's Apple sign-in access. Needs the Apple key in Firebase's
+        // Apple provider; if that fails the account is still deleted.
+        if let codeData = credential.authorizationCode,
+           let code = String(data: codeData, encoding: .utf8) {
+            do {
+                try await Auth.auth().revokeToken(withAuthorizationCode: code)
+            } catch {
+                viewModel.reportDeleteProblem(step: "apple_revoke",
+                                              error: String(describing: type(of: error)),
+                                              message: error.localizedDescription)
+            }
+        } else {
+            viewModel.reportDeleteProblem(step: "apple_revoke", error: "NoAuthorizationCode", message: nil)
+        }
+        _ = viewModel.deleteAccountWithApple(idToken: idToken, rawNonce: nonce)
+    }
+
+    private static func sha256(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
     func signOut() {
         GIDSignIn.sharedInstance.signOut()
         _ = viewModel.signOut()
@@ -115,5 +200,58 @@ final class AuthModel: ObservableObject {
         var top = scene?.windows.first { $0.isKeyWindow }?.rootViewController
         while let presented = top?.presentedViewController { top = presented }
         return top
+    }
+}
+
+/// Apple's sign-in sheet run from code (the confirm step of account deletion),
+/// as an async call. Asks for no name or email: only the tokens.
+@MainActor
+private final class AppleConfirm: NSObject, ASAuthorizationControllerDelegate,
+                                  ASAuthorizationControllerPresentationContextProviding {
+    private var continuation: CheckedContinuation<ASAuthorizationAppleIDCredential, Error>?
+    private var keepAlive: AppleConfirm?
+
+    func run(nonceHash: String) async throws -> ASAuthorizationAppleIDCredential {
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = []
+        request.nonce = nonceHash
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        keepAlive = self
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            controller.performRequests()
+        }
+    }
+
+    nonisolated func authorizationController(controller: ASAuthorizationController,
+                                             didCompleteWithAuthorization authorization: ASAuthorization) {
+        Task { @MainActor in
+            if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
+                self.finish(.success(credential))
+            } else {
+                self.finish(.failure(ASAuthorizationError(.failed)))
+            }
+        }
+    }
+
+    nonisolated func authorizationController(controller: ASAuthorizationController,
+                                             didCompleteWithError error: Error) {
+        Task { @MainActor in self.finish(.failure(error)) }
+    }
+
+    nonisolated func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        MainActor.assumeIsolated {
+            let scene = UIApplication.shared.connectedScenes
+                .first { $0.activationState == .foregroundActive } as? UIWindowScene
+            return scene?.windows.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+        }
+    }
+
+    private func finish(_ result: Swift.Result<ASAuthorizationAppleIDCredential, Error>) {
+        continuation?.resume(with: result)
+        continuation = nil
+        keepAlive = nil
     }
 }

@@ -86,6 +86,45 @@ class FirebaseAuthRepository(
         tracker.setUser(null)
     }
 
+    override suspend fun deleteAccountWithGoogle(idToken: String, accessToken: String?): Result<Unit> =
+        deleteAccount("google", GoogleAuthProvider.credential(idToken = idToken, accessToken = accessToken))
+
+    override suspend fun deleteAccountWithApple(idToken: String, rawNonce: String): Result<Unit> =
+        deleteAccount(
+            "apple",
+            OAuthProvider.credential(providerId = "apple.com", accessToken = null, idToken = idToken, rawNonce = rawNonce)
+        )
+
+    private suspend fun deleteAccount(provider: String, credential: AuthCredential): Result<Unit> {
+        val user = auth.currentUser ?: return Result.Error("You're not signed in.", -1)
+        return try {
+            user.reauthenticate(credential)
+            user.delete()
+            tracker.track(Constants.Events.ACCOUNT_DELETED, mapOf("provider" to provider))
+            tracker.setUser(null)
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            tracker.track(
+                Constants.Events.ACCOUNT_DELETE_FAILED,
+                mapOf(
+                    "step" to "firebase",
+                    "provider" to provider,
+                    "error" to (e::class.simpleName ?: "Exception"),
+                    "message" to e.message.orEmpty().take(100)
+                )
+            )
+            // Confirmed with another account than the one signed in (Firebase's
+            // user-mismatch, 17024; the SDK has no exception class for it).
+            val text = e.message.orEmpty()
+            val mismatch = text.contains("17024") || text.contains("mismatch", ignoreCase = true) ||
+                text.contains("does not correspond", ignoreCase = true)
+            val message = if (mismatch) "Please confirm with the account you're signed in with."
+            else "Couldn't delete your account: ${text.ifBlank { "unknown error" }}"
+            Result.Error(message, -1)
+        }
+    }
+
     /**
      * Firebase decides whether anyone is signed in, not our preferences.
      *
