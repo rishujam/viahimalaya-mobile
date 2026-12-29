@@ -19,6 +19,7 @@ import com.via.himalaya.domain.model.Feature
 import com.via.himalaya.domain.model.LocationResponse
 import com.via.himalaya.domain.model.RouteNetwork
 import com.via.himalaya.domain.model.RouteStep
+import com.via.himalaya.domain.model.TrekArea
 import com.via.himalaya.domain.repo.AppConfigRepository
 import com.via.himalaya.domain.repo.TrekRepository
 import com.via.himalaya.util.Result
@@ -227,18 +228,16 @@ class TrekDetailViewModel(
         }
     }
 
+    /**
+     * With [TrekArea]'s margin, as in Add a place: the box is drawn tight on the
+     * trail, so a trailhead is often on its edge and GPS error alone puts the
+     * user outside it.
+     */
     private fun checkLocationInBoundingBox(currentLocation: Loc) {
         val trek = _state.value.trek ?: return
         val boundingBox = trek.boundingBox
         if (boundingBox.size >= 4) {
-            val isInBox = isLocationInBoundingBox(
-                lat = currentLocation.lat,
-                lon = currentLocation.lon,
-                minLon = boundingBox[0],
-                minLat = boundingBox[1],
-                maxLon = boundingBox[2],
-                maxLat = boundingBox[3]
-            )
+            val isInBox = TrekArea.contains(currentLocation.lat, currentLocation.lon, boundingBox)
             println(
                 "TrekDetailViewModel: Test location check - " +
                         "lat=${currentLocation.lat}, lon=${currentLocation.lon}, " +
@@ -375,17 +374,6 @@ class TrekDetailViewModel(
                 _state.update { it.copy(errorToast = message) }
             }
         }
-    }
-
-    private fun isLocationInBoundingBox(
-        lat: Double,
-        lon: Double,
-        minLon: Double,
-        minLat: Double,
-        maxLon: Double,
-        maxLat: Double
-    ): Boolean {
-        return lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon
     }
 
     /** The screen follows through [observeRecording]: Start Hike, no live location. */

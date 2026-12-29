@@ -18,4 +18,5 @@ keystore.properties
 osmraw.json
 poi.json
 treks.json
+ways.json
 iosApp/Configuration/Secrets.xcconfig

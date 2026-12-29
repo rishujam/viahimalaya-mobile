@@ -45,6 +45,16 @@ class TrekAreaTest {
         assertFalse(TrekArea.contains(27.3786358 - 1100 / 111_320.0, 88.19, goechala))
     }
 
+    /** Start Hike uses the same check: Kokhe Danda's start is 10 m inside its box. */
+    @Test
+    fun aHikerAcrossTheRoadFromTheTrailheadIsInTheArea() {
+        val kokheDanda = listOf(83.593558, 28.3149429, 83.7338045, 28.4012827)
+        val lat = 28.3638556
+        assertTrue(TrekArea.contains(lat, 83.733708, kokheDanda))
+        assertTrue(TrekArea.contains(lat, 83.733708 + 60 / metresPerDegreeLon(lat), kokheDanda))
+        assertFalse(TrekArea.contains(28.2096, 83.9856, kokheDanda)) // Pokhara
+    }
+
     @Test
     fun somewhereElseEntirely() {
         assertFalse(TrekArea.contains(28.6139, 77.209, goechala)) // Delhi
