@@ -3,6 +3,7 @@ package com.via.himalaya.domain
 import com.via.himalaya.data.models.Loc
 import com.via.himalaya.data.models.NavigatorTrek
 import com.via.himalaya.data.models.Point
+import com.via.himalaya.data.models.TrailPoint
 import com.via.himalaya.domain.model.LocationResponse
 import com.via.himalaya.domain.model.SensorData
 import com.via.himalaya.domain.repo.TrekRepository
@@ -28,6 +29,9 @@ class TrailRecorderTest {
     private val updates = Channel<TrailUpdate>(Channel.UNLIMITED)
     private val hikeFixes = Channel<Loc>(Channel.UNLIMITED)
 
+    /** What the phone kept of a lost trail; null = reading it fails. */
+    private var kept: List<TrailPoint>? = emptyList()
+
     private val repository = Proxy.newProxyInstance(
         TrekRepository::class.java.classLoader, arrayOf(TrekRepository::class.java)
     ) { _, method, args ->
@@ -41,6 +45,7 @@ class TrailRecorderTest {
                 @Suppress("UNCHECKED_CAST")
                 written.getOrPut((args[0] as NavigatorTrek).id) { mutableListOf() } += args[1] as List<Point>
             }
+            "recordedTrailPoints" -> return@newProxyInstance kept ?: throw IllegalStateException("database")
             else -> error("unexpected call ${method.name}")
         }
         Unit
@@ -165,6 +170,46 @@ class TrailRecorderTest {
         assertTrue("resumed_after_loss" in journal.types())
         assertFalse("start" in journal.types())
     }
+
+    private fun lostTrail() = ActiveRecording(
+        navigatorTrekId = "u/123", trekId = TRAIL_TREK_ID, trekName = TRAIL_NAME, user = "u",
+        kind = RecordingKind.TRAIL, startedAt = 1_000, lastAliveAt = 2_000, doneKm = 4.2, lost = true,
+    )
+
+    @Test
+    fun `a resumed trail gets its earlier line back, before the new points`() = runBlocking {
+        kept = listOf(
+            TrailPoint(lat = 29.0, lon = 78.0, t = 1_000, acc = 5.0),
+            TrailPoint(lat = 29.5, lon = 78.0, t = 1_500, acc = 200.0),   // too inaccurate to draw
+            TrailPoint(lat = 29.1, lon = 78.0, t = 2_000, acc = 5.0),
+            // written since the resume: already drawn, not to come twice
+            TrailPoint(lat = 30.0, lon = 78.0, t = Long.MAX_VALUE, acc = 5.0),
+        )
+        recorder.startTrail("u", resume = lostTrail())
+        updates.send(fix(0))
+        updates.send(fix(1))
+        until { recorder.trail.value.size == 4 }
+        assertEquals(listOf(29.0, 29.1, fix(0).loc().lat, fix(1).loc().lat), recorder.trail.value.map { it.lat })
+        assertEquals(4.2, recorder.recording.value!!.doneKm, 0.2)           // the old part is not counted again
+        recorder.stop()
+
+        assertTrue(recorder.startTrail("u"))                                // a new trail starts with a clean map
+        assertTrue(recorder.trail.value.isEmpty())
+        recorder.stop()
+    }
+
+    @Test
+    fun `a resumed trail records on when its earlier line cannot be read`() = runBlocking {
+        kept = null
+        recorder.startTrail("u", resume = lostTrail())
+        updates.send(fix(0))
+        until { recorder.trail.value.size == 1 }
+        recorder.stop()
+        until { written["u/123"]?.size == 1 }
+        assertFalse("recorder_error" in journal.types())
+    }
+
+    private fun TrailUpdate.Fix.loc() = location
 
     @Test
     fun `a GPS gap over two minutes is logged when the fix comes back`() = runBlocking {

@@ -89,7 +89,7 @@ class HikeRecorder(
     val recording: StateFlow<HikeRecording?> = _recording.asStateFlow()
 
     private val _trail = MutableStateFlow<List<Loc>>(emptyList())
-    /** A trail recording's line so far, this run of the app; empty for hikes. */
+    /** A trail recording's line so far, with what a resumed trail had before; empty for hikes. */
     val trail: StateFlow<List<Loc>> = _trail.asStateFlow()
 
     private var locationJob: Job? = null
@@ -145,8 +145,31 @@ class HikeRecorder(
         began(navigatorTrek, started, resumedFrom = resume)
         // A resumed trail is already on the phone: saving it again would replace
         // its points with none. New points are appended to it.
-        locationJob = scope.launch { recordTrail(navigatorTrek, fresh = resume == null) }
+        locationJob = scope.launch {
+            if (resume != null) launch { restoreLine(id, before = now) }
+            recordTrail(navigatorTrek, fresh = resume == null)
+        }
         return true
+    }
+
+    /**
+     * Puts the line a resumed trail had [before] it was lost back in front of
+     * what is drawn since. Beside the recording, which neither waits for it nor
+     * fails with it: only the drawing is at stake, the points are saved.
+     */
+    private suspend fun restoreLine(id: String, before: Long) {
+        val earlier = try {
+            withContext(Dispatchers.IO) { trekRepository.recordedTrailPoints(id) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("HikeRecorder: could not restore the line of $id: ${e.message}")
+            return
+        }
+        val line = earlier
+            .filter { it.t < before && (it.acc ?: 0.0) <= MAX_ACCURACY_M }
+            .map { Loc(lat = it.lat, lon = it.lon, altitude = it.alt, accH = it.acc, accV = null, speed = null, bearing = null) }
+        if (_recording.value?.navigatorTrekId == id) _trail.update { line + it }
     }
 
     private fun began(navigatorTrek: NavigatorTrek, started: HikeRecording, resumedFrom: ActiveRecording?) {

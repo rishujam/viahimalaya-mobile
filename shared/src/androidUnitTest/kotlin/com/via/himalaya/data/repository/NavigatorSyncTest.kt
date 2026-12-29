@@ -6,6 +6,7 @@ import com.via.himalaya.data.local.NavigatorDao
 import com.via.himalaya.data.local.TrekDao
 import com.via.himalaya.data.models.NavigatorTrek
 import com.via.himalaya.data.models.Point
+import com.via.himalaya.data.models.TrailPoint
 import com.via.himalaya.data.models.TrekDetail
 import com.via.himalaya.data.remote.ApiConfig
 import com.via.himalaya.data.remote.HttpClientFactory
@@ -105,6 +106,17 @@ class NavigatorSyncTest {
 
     private fun timestamps(body: String) = Json.parseToJsonElement(body).jsonObject
         .getValue("points").jsonArray.map { it.jsonObject.getValue("timestamp").jsonPrimitive.long }
+
+    @Test
+    fun `a trail's points come from the recording and from My trails, once each`() = runBlocking {
+        fun point(t: Long) = Point(lat = 30.0, lon = 79.0, timestamp = t)
+        trails.merge("a", listOf(1L, 2L, 3L).map { TrailPoint.from(point(it)) })    // uploaded mid-recording
+        dao.rows["a"] = NavigatorTrek(id = "a", user = "u", trekId = "recorded", points = listOf(3L, 4L, 5L).map(::point))
+        dao.rows["b"] = hike("b", 3)
+        val repository = repository(FakeEngine { HttpStatusCode.Created })
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), repository.recordedTrailPoints("a").map { it.t })
+        assertEquals(emptyList(), repository.recordedTrailPoints("none"))
+    }
 
     @Test
     fun `a long hike goes up in chunks and then leaves the phone`() = runBlocking {

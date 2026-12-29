@@ -25,7 +25,7 @@ data class TrailRecorderState(
     val locationSettingOff: LocationResponse.SettingDisabled? = null,
     /** Whatever records, hike or trail. */
     val recording: HikeRecording? = null,
-    /** The trail drawn so far, this run of the app. */
+    /** The trail drawn so far, with the part before a resume. */
     val trail: List<Loc> = emptyList(),
     /** A trail the app lost when it died, offered for resuming. */
     val lostTrail: ActiveRecording? = null,

@@ -498,6 +498,14 @@ class TrekRepositoryImpl(
         return navigatorDao.getAllNavigatorTreks()
     }
 
+    override suspend fun recordedTrailPoints(id: String): List<TrailPoint> {
+        // In this order: a sync copies the points to "My trails" before deleting
+        // them here, so one running meanwhile cannot hide them from both reads.
+        val waiting = navigatorDao.getAllNavigatorTreks().firstOrNull { it.id == id }?.points.orEmpty()
+        val kept = recordedTrailDao?.get(id)?.points.orEmpty()
+        return (kept + waiting.map(TrailPoint::from)).distinctBy { it.t }.sortedBy { it.t }
+    }
+
     override suspend fun syncNavigatorTrek() {
         val navigatorTreks = try {
             navigatorDao.getAllNavigatorTreks()

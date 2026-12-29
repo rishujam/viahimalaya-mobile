@@ -1,6 +1,7 @@
 package com.via.himalaya.domain.repo
 
 import com.via.himalaya.data.models.NavigatorTrek
+import com.via.himalaya.data.models.TrailPoint
 import com.via.himalaya.data.models.Point
 import com.via.himalaya.data.models.Trek
 import com.via.himalaya.data.models.TrekDetail
@@ -72,6 +73,12 @@ interface TrekRepository {
     suspend fun syncNavigatorTrek()
 
     suspend fun getAllNavigatorTreks(): List<NavigatorTrek>
+
+    /**
+     * Every point on the phone of the recorded trail [id], in time order: those
+     * waiting to upload, and those an upload moved to "My trails".
+     */
+    suspend fun recordedTrailPoints(id: String): List<TrailPoint>
 
     fun prepareSampleTrekCoordinates(
         currLat: Double,
