@@ -22,6 +22,9 @@ import com.via.himalaya.data.repository.TrekRepositoryImpl
 import com.via.himalaya.domain.DownloadGate
 import com.via.himalaya.domain.TrekDownloader
 import com.via.himalaya.domain.HikeRecorder
+import com.via.himalaya.domain.RecorderLog
+import com.via.himalaya.domain.RecordingJournal
+import com.via.himalaya.presentation.recorder.TrailRecorderViewModel
 import com.via.himalaya.domain.Tracker
 import com.via.himalaya.domain.repo.AuthRepository
 import com.via.himalaya.domain.repo.TrekRepository
@@ -80,6 +83,7 @@ val sharedModule = module {
 
     singleOf(::DownloadGate)
     singleOf(::TrekDownloader)
+    singleOf(::RecorderLog).bind<RecordingJournal>()
     singleOf(::HikeRecorder)
     singleOf(::TrekRepositoryImpl).bind<TrekRepository>()
     singleOf(::TrekPlanRepositoryImpl).bind<TrekPlanRepository>()
@@ -93,4 +97,5 @@ val sharedModule = module {
     singleOf(::FirebaseAuthRepository).bind<AuthRepository>()
     viewModelOf(::AuthViewModel)
     viewModelOf(::DownloadedTrekViewModel)
+    viewModelOf(::TrailRecorderViewModel)
 }

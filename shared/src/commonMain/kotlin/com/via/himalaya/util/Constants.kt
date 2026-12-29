@@ -51,6 +51,14 @@ object Constants {
         const val DOWNLOAD_CANCELLED = "download_cancelled"
         /** Start Trek tapped, with location allowed; in_area = yes | no. */
         const val TREK_START = "trek_start"
+        /**
+         * A step or a mishap of a hike or trail recording, sent when there is
+         * internet. type = start | stop | paused_still | resumed_moving | gps_gap |
+         * battery_low | recording_lost | resumed_after_loss | recorder_error |
+         * keep_alive_failed; kind = hike | trail; at = when it happened (ISO time);
+         * plus per type: by, km, minutes, reason, gap_min, cause, paused_min, battery.
+         */
+        const val RECORDER = "recorder_event"
     }
 
 }

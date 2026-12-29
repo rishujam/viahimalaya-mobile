@@ -46,6 +46,8 @@ import com.via.himalaya.ui.screens.AboutScreenRoot
 import com.via.himalaya.ui.screens.DownloadedTrekScreenRoot
 import com.via.himalaya.ui.screens.ExploreScreenRoot
 import com.via.himalaya.ui.screens.ProfileScreenRoot
+import com.via.himalaya.ui.screens.TrailRecorderScreenRoot
+import com.via.himalaya.presentation.recorder.TrailRecorderViewModel
 import com.via.himalaya.ui.screens.SignInScreenRoot
 import com.via.himalaya.ui.screens.TrekDetailScreenRoot
 import com.via.himalaya.ui.screens.TrekPlanScreenRoot
@@ -81,6 +83,10 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Set by the hike recording notification: open this trek. */
         const val EXTRA_OPEN_TREK_ID = "open_trek_id"
+        /** Set by the trail recording notification and its alert: open the recorder. */
+        const val EXTRA_OPEN_RECORDER = "open_recorder"
+        /** With [EXTRA_OPEN_RECORDER], from the "Recording stopped" alert: resume. */
+        const val EXTRA_RESUME_TRAIL = "resume_trail"
     }
 
     private val customPoiRepository: CustomPoiRepository by inject()
@@ -88,9 +94,19 @@ class MainActivity : ComponentActivity() {
     /** A trek to open, from the recording notification; cleared once opened. */
     private val openTrekId = MutableStateFlow<String?>(null)
 
+    /** The recorder to open (true: and resume the lost trail); cleared once opened. */
+    private val openRecorder = MutableStateFlow<Boolean?>(null)
+
+    private fun readRecorderExtras(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_OPEN_RECORDER, false)) {
+            openRecorder.value = intent.getBooleanExtra(EXTRA_RESUME_TRAIL, false)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_OPEN_TREK_ID)?.let { openTrekId.value = it }
+        readRecorderExtras(intent)
     }
 
     override fun onStart() {
@@ -109,6 +125,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             openTrekId.value = intent.getStringExtra(EXTRA_OPEN_TREK_ID)
+            readRecorderExtras(intent)
         }
         var keepSplashScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
@@ -116,7 +133,8 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme {
                 ViaHimalayaApp(
                     onAuthCheckComplete = { keepSplashScreen = false },
-                    openTrekId = openTrekId
+                    openTrekId = openTrekId,
+                    openRecorder = openRecorder
                 )
             }
         }
@@ -126,7 +144,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ViaHimalayaApp(
     onAuthCheckComplete: () -> Unit,
-    openTrekId: MutableStateFlow<String?> = MutableStateFlow(null)
+    openTrekId: MutableStateFlow<String?> = MutableStateFlow(null),
+    openRecorder: MutableStateFlow<Boolean?> = MutableStateFlow(null)
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
@@ -204,6 +223,18 @@ fun ViaHimalayaApp(
             if (!showing) navController.navigate(Route.TrekDetail(trekId, source = "notification"))
             openTrekId.value = null
         }
+        // The trail recording notification and its "Recording stopped" alert open
+        // the recorder.
+        val recorderToOpen by openRecorder.collectAsState()
+        LaunchedEffect(recorderToOpen, isLoggedIn) {
+            val resume = recorderToOpen ?: return@LaunchedEffect
+            if (!isLoggedIn) return@LaunchedEffect
+            val showing = navController.currentBackStackEntry?.destination?.hasRoute<Route.Recorder>() == true
+            if (!showing || resume) {
+                navController.navigate(Route.Recorder(resume)) { launchSingleTop = true }
+            }
+            openRecorder.value = null
+        }
         Scaffold(
             bottomBar = {
                 if (showBottomBar) {
@@ -262,7 +293,17 @@ fun ViaHimalayaApp(
                             },
                             onAboutClicked = {
                                 navController.navigate(Route.About)
+                            },
+                            onRecordTrailClicked = {
+                                navController.navigate(Route.Recorder())
                             }
+                        )
+                    }
+                    composable<Route.Recorder> { entry ->
+                        TrailRecorderScreenRoot(
+                            viewModel = koinViewModel<TrailRecorderViewModel>(),
+                            resume = entry.toRoute<Route.Recorder>().resume,
+                            onBack = { navController.popBackStack() }
                         )
                     }
                     composable<Route.About> {

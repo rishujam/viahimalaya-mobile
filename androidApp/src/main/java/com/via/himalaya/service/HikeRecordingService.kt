@@ -21,6 +21,7 @@ import com.via.himalaya.R
 import com.via.himalaya.domain.HikeKeepAlive
 import com.via.himalaya.domain.HikeRecorder
 import com.via.himalaya.domain.HikeRecording
+import com.via.himalaya.domain.RecordingKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,7 +54,7 @@ class HikeRecordingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            recorder.stop()           // the watch below stops the service
+            recorder.stop("notification")  // the watch below stops the service
             if (watch == null) stopSelf()
             return START_NOT_STICKY
         }
@@ -86,7 +87,7 @@ class HikeRecordingService : Service() {
             // Location permission withdrawn, or Android refused a start from the
             // background: the hike cannot be kept alive, so it is not kept at all.
             Log.w(TAG, "Could not keep the hike recording alive", e)
-            recorder.stop()
+            recorder.stop("keep_alive_failed")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -98,9 +99,12 @@ class HikeRecordingService : Service() {
         if (watch == null) {
             watch = scope.launch {
                 recorder.recording
-                    // A new notification each 0.1 km of progress, or on or off the trail.
+                    // A new notification each 0.1 km of progress, on or off the trail,
+                    // and (a trail) paused or waiting for GPS.
                     .distinctUntilChangedBy {
-                        it?.let { r -> Triple(r.navigatorTrekId, (r.doneKm * 10).roundToInt(), r.offTrail) }
+                        it?.let { r ->
+                            listOf(r.navigatorTrekId, (r.doneKm * 10).roundToInt(), r.offTrail, r.paused, r.noSignal)
+                        }
                     }
                     .collect { current ->
                         if (current == null) {
@@ -125,7 +129,11 @@ class HikeRecordingService : Service() {
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP
-                recording?.let { putExtra(MainActivity.EXTRA_OPEN_TREK_ID, it.trekId) }
+                when (recording?.kind) {
+                    RecordingKind.TRAIL -> putExtra(MainActivity.EXTRA_OPEN_RECORDER, true)
+                    RecordingKind.HIKE -> putExtra(MainActivity.EXTRA_OPEN_TREK_ID, recording.trekId)
+                    null -> Unit
+                }
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
@@ -141,6 +149,7 @@ class HikeRecordingService : Service() {
             Intent(this, HikeRecordingService::class.java).setAction(ACTION_REPOST),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+        if (recording?.kind == RecordingKind.TRAIL) return trailNotification(recording, open, repost)
         val title = recording?.trekName ?: "Starting your hike…"
         val text = progressText(recording)
         val total = recording?.routeKm ?: 0.0
@@ -207,6 +216,39 @@ class HikeRecordingService : Service() {
             .build()
     }
 
+    /**
+     * A trail recording's notification: the distance and its state, with the
+     * time of the last point (Android shows it as "5m"). No Stop button, so a
+     * tap in a pocket cannot end it: stopping is a long press in the app.
+     */
+    private fun trailNotification(
+        recording: HikeRecording,
+        open: PendingIntent,
+        repost: PendingIntent,
+    ): Notification {
+        val distance = "${km(recording.doneKm)} km"
+        val text = when {
+            recording.paused -> "$distance · Paused while you stand still"
+            recording.noSignal -> "$distance · Waiting for GPS"
+            else -> "$distance recorded"
+        }
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Recording a trail")
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentIntent(open)
+            .setDeleteIntent(repost)
+            .setWhen(recording.lastFixAt ?: recording.startedAt)
+            .setShowWhen(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
     /** "4.2 of 9.8 km"; "Off trail · ..." away from the route; "Recording" with no route. */
     private fun progressText(recording: HikeRecording?): String {
         if (recording == null) return "Starting…"
@@ -265,9 +307,18 @@ class HikeRecordingService : Service() {
     }
 }
 
-/** Starts [HikeRecordingService] when a hike starts; it stops itself when the hike ends. */
+/**
+ * Starts [HikeRecordingService] when a hike starts; it stops itself when the hike
+ * ends. A trail also gets the dead man's alarm ([RecorderWatchdog]).
+ */
 class AndroidHikeKeepAlive(private val context: Context) : HikeKeepAlive {
     override fun start(trekName: String) {
         ContextCompat.startForegroundService(context, Intent(context, HikeRecordingService::class.java))
     }
+
+    override fun alive(kind: RecordingKind) {
+        if (kind == RecordingKind.TRAIL) RecorderWatchdog.arm(context)
+    }
+
+    override fun stopped() = RecorderWatchdog.disarm(context)
 }

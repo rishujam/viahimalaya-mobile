@@ -41,4 +41,11 @@ sealed interface Route {
     @Serializable
     data object About : Route
 
+    /**
+     * Profile > Record a trail. [resume]: opened from the "Recording stopped"
+     * alert, so the lost trail resumes at once.
+     */
+    @Serializable
+    data class Recorder(val resume: Boolean = false) : Route
+
 }

@@ -21,7 +21,8 @@ fun ProfileScreenRoot(
     viewModel: AuthViewModel,
     onSignOutCompleted: () -> Unit,
     onDownloadedTrekClicked: () -> Unit,
-    onAboutClicked: () -> Unit
+    onAboutClicked: () -> Unit,
+    onRecordTrailClicked: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     ProfileScreen(
@@ -31,7 +32,8 @@ fun ProfileScreenRoot(
             onSignOutCompleted()
         },
         onDownloadedTrekClicked = onDownloadedTrekClicked,
-        onAboutClicked = onAboutClicked
+        onAboutClicked = onAboutClicked,
+        onRecordTrailClicked = onRecordTrailClicked
     )
 }
 
@@ -40,7 +42,8 @@ fun ProfileScreen(
     state: ProfileScreenUIState,
     onSignOut: () -> Unit,
     onDownloadedTrekClicked: () -> Unit,
-    onAboutClicked: () -> Unit
+    onAboutClicked: () -> Unit,
+    onRecordTrailClicked: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -118,6 +121,13 @@ fun ProfileScreen(
                 subtitle = "Your downloaded trails"
             ) {
                 onDownloadedTrekClicked()
+            }
+            ProfileMenuItem(
+                icon = Icons.Default.LocationOn,
+                title = "Record a trail",
+                subtitle = "Record a new trail with your phone's GPS"
+            ) {
+                onRecordTrailClicked()
             }
             ProfileMenuItem(
                 icon = Icons.Default.Info,

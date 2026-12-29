@@ -1,11 +1,16 @@
 package com.via.himalaya
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Application
+import android.os.Build
 import android.util.Log
 import com.via.himalaya.data.remote.ApiConfig
 import com.via.himalaya.di.initKoin
 import com.via.himalaya.domain.NetworkMonitor
 import com.via.himalaya.domain.HikeKeepAlive
+import com.via.himalaya.domain.HikeRecorder
+import com.via.himalaya.domain.RecordingJournal
 import com.via.himalaya.service.AndroidHikeKeepAlive
 import com.via.himalaya.domain.PhotoStore
 import com.via.himalaya.domain.Tracker
@@ -27,6 +32,8 @@ class ViaHimalayaApplication : Application() {
 
     private val tracker: Tracker by inject()
     private val authRepository: AuthRepository by inject()
+    private val journal: RecordingJournal by inject()
+    private val recorder: HikeRecorder by inject()
     
     override fun onCreate() {
         super.onCreate()
@@ -74,6 +81,16 @@ class ViaHimalayaApplication : Application() {
                 Log.w("ViaHimalaya", "Startup bookkeeping failed", error)
             }
         )
+        // A new process: if a recording was saved as running, the last process
+        // died under it. Logs why (Android's own reason), keeps a trail for
+        // resuming, and sends the queued recorder events if there is internet.
+        startupScope.launch {
+            journal.checkLost(
+                isRecording = { recorder.recording.value != null },
+                exitReason = ::lastExitReason
+            )
+            journal.flush()
+        }
         startupScope.launch {
             val user = authRepository.getCurrentUser()
             Log.d("ViaHimalaya", "Current user: $user")
@@ -87,5 +104,40 @@ class ViaHimalayaApplication : Application() {
                 mapOf("platform" to "android")
             )
         }
+    }
+
+    /**
+     * Why Android last ended this app after [sinceMs] (epoch ms), from Android 11:
+     * "low_memory", "user_requested" (force stop or swiped with "stop"),
+     * "signaled", "crash", ... with Android's short description. Null before
+     * Android 11 or when it kept no record.
+     */
+    private fun lastExitReason(sinceMs: Long): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val exits = getSystemService(ActivityManager::class.java)
+            ?.getHistoricalProcessExitReasons(packageName, 0, 5)
+            .orEmpty()
+        val exit = exits.firstOrNull { it.timestamp >= sinceMs } ?: return null
+        val reason = when (exit.reason) {
+            ApplicationExitInfo.REASON_ANR -> "anr"
+            ApplicationExitInfo.REASON_CRASH -> "crash"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash_native"
+            ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "dependency_died"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "excessive_resource_usage"
+            ApplicationExitInfo.REASON_EXIT_SELF -> "exit_self"
+            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "initialization_failure"
+            ApplicationExitInfo.REASON_LOW_MEMORY -> "low_memory"
+            ApplicationExitInfo.REASON_OTHER -> "other"
+            ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "permission_change"
+            ApplicationExitInfo.REASON_SIGNALED -> "signaled"
+            ApplicationExitInfo.REASON_USER_REQUESTED -> "user_requested"
+            ApplicationExitInfo.REASON_USER_STOPPED -> "user_stopped"
+            14 -> "freezer"
+            15 -> "package_state_change"
+            16 -> "package_updated"
+            else -> "unknown_${exit.reason}"
+        }
+        // importance 125 = foreground service: Android killed it even so.
+        return "$reason imp=${exit.importance} ${exit.description.orEmpty()}".trim()
     }
 }

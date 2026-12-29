@@ -89,6 +89,17 @@ class AndroidSensorListener(
         isListening = true
     }
 
+    override fun startPressureOnly() {
+        if (isListening) return
+        // The trail recorder: height from the barometer, no motion sensors.
+        // Cleared first, so values left from an earlier hike are not reused.
+        currentAccelerometer = null
+        currentGyroscope = null
+        currentMagnetometer = null
+        pressureSensor?.let { sensorManager.registerListener(this, it, SAMPLING_US, MAX_LATENCY_US) }
+        isListening = true
+    }
+
     override fun stopListening() {
         if(!isListening) return
         sensorManager.unregisterListener(this)

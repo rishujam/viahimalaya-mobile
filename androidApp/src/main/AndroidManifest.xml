@@ -63,6 +63,11 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- The trail recorder's dead man's alarm (RecorderWatchdog). -->
+        <receiver
+            android:name=".service.RecorderAlarmReceiver"
+            android:exported="false" />
+
         <!-- Redoes treks downloaded before routes existed, once there is signal.
              Bound only by the system's job scheduler. -->
         <service

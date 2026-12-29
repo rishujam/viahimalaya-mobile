@@ -14,6 +14,7 @@ import com.via.himalaya.data.models.TrekDetail
 import com.via.himalaya.data.repository.FirebaseAuthRepository
 import com.via.himalaya.domain.LocationEmitter
 import com.via.himalaya.domain.HikeRecorder
+import com.via.himalaya.domain.RecordingKind
 import com.via.himalaya.domain.model.Feature
 import com.via.himalaya.domain.model.LocationResponse
 import com.via.himalaya.domain.model.RouteNetwork
@@ -366,9 +367,12 @@ class TrekDetailViewModel(
             // One hike at a time: a hike on another trek is still recording.
             val other = hikeRecorder.recording.value ?: running
             if (other?.trekId != trekId) {
-                _state.update {
-                    it.copy(errorToast = "A hike on ${other?.trekName ?: "another trek"} is recording. Stop it first.")
+                val message = if (other?.kind == RecordingKind.TRAIL) {
+                    "A trail is recording. Stop it first."
+                } else {
+                    "A hike on ${other?.trekName ?: "another trek"} is recording. Stop it first."
                 }
+                _state.update { it.copy(errorToast = message) }
             }
         }
     }
