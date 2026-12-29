@@ -47,6 +47,9 @@ import com.via.himalaya.ui.screens.DownloadedTrekScreenRoot
 import com.via.himalaya.ui.screens.ExploreScreenRoot
 import com.via.himalaya.ui.screens.ProfileScreenRoot
 import com.via.himalaya.ui.screens.TrailRecorderScreenRoot
+import com.via.himalaya.ui.screens.RecordedTrailsScreenRoot
+import com.via.himalaya.ui.screens.RecordedTrailScreenRoot
+import com.via.himalaya.presentation.recorder.RecordedTrailsViewModel
 import com.via.himalaya.presentation.recorder.TrailRecorderViewModel
 import com.via.himalaya.ui.screens.SignInScreenRoot
 import com.via.himalaya.ui.screens.TrekDetailScreenRoot
@@ -303,6 +306,21 @@ fun ViaHimalayaApp(
                         TrailRecorderScreenRoot(
                             viewModel = koinViewModel<TrailRecorderViewModel>(),
                             resume = entry.toRoute<Route.Recorder>().resume,
+                            onBack = { navController.popBackStack() },
+                            onOpenTrails = { navController.navigate(Route.Trails) { launchSingleTop = true } }
+                        )
+                    }
+                    composable<Route.Trails> {
+                        RecordedTrailsScreenRoot(
+                            viewModel = koinViewModel<RecordedTrailsViewModel>(),
+                            onBack = { navController.popBackStack() },
+                            onOpen = { id -> navController.navigate(Route.Trail(id)) }
+                        )
+                    }
+                    composable<Route.Trail> { entry ->
+                        RecordedTrailScreenRoot(
+                            viewModel = koinViewModel<RecordedTrailsViewModel>(),
+                            trailId = entry.toRoute<Route.Trail>().id,
                             onBack = { navController.popBackStack() }
                         )
                     }

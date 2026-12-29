@@ -2,6 +2,9 @@ package com.via.himalaya.data.repository
 
 import com.via.himalaya.data.local.FileDownloader
 import com.via.himalaya.data.local.NavigatorDao
+import com.via.himalaya.data.local.RecordedTrailDao
+import com.via.himalaya.data.models.TrailPoint
+import com.via.himalaya.domain.TRAIL_TREK_ID
 import com.via.himalaya.data.local.TrekDao
 import com.via.himalaya.data.models.NavigatorTrek
 import com.via.himalaya.data.models.Point
@@ -56,6 +59,8 @@ class TrekRepositoryImpl(
     private val offlineMapManager: OfflineMapManager?,
     private val apiConfig: ApiConfig,
     private val downloadGate: DownloadGate,
+    /** "My trails": an uploaded trail is kept here. Null in tests that do not need it. */
+    private val recordedTrailDao: RecordedTrailDao? = null,
 ) : TrekRepository {
 
     companion object {
@@ -507,6 +512,10 @@ class TrekRepositoryImpl(
             val chunks = if (points.isEmpty()) listOf(emptyList()) else points.chunked(POINTS_PER_UPLOAD)
             val sent = chunks.all { chunk -> uploadNavigatorChunk(navigatorTrek.copy(points = chunk)) }
             if (sent) {
+                // A trail stays on the phone in "My trails"; only the recording goes.
+                if (navigatorTrek.trekId == TRAIL_TREK_ID) {
+                    recordedTrailDao?.merge(navigatorTrek.id, points.map(TrailPoint::from), serverPoints = null)
+                }
                 navigatorDao.deleteIfUnchanged(navigatorTrek.id, points.size)
                 println("TrekRepository: Synced navigator trek ${navigatorTrek.id} (${points.size} points)")
             }

@@ -9,6 +9,7 @@ import com.via.himalaya.data.models.Point
 import com.via.himalaya.data.models.TrekDetail
 import com.via.himalaya.data.remote.ApiConfig
 import com.via.himalaya.data.remote.HttpClientFactory
+import com.via.himalaya.domain.TRAIL_TREK_ID
 import io.ktor.client.engine.HttpClientEngineBase
 import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.callContext
@@ -91,8 +92,11 @@ class NavigatorSyncTest {
         fileDownloader = NoFiles,
         offlineMapManager = null,
         apiConfig = ApiConfig(baseUrl = "https://example.test", apiKey = "key"),
-        downloadGate = DownloadGate()
+        downloadGate = DownloadGate(),
+        recordedTrailDao = trails,
     )
+
+    private val trails = RecordedTrailKeepTest.FakeRecordedTrailDao()
 
     private fun hike(id: String, points: Int) = NavigatorTrek(
         id = id, user = "u", trekId = "t",
@@ -153,5 +157,25 @@ class NavigatorSyncTest {
         val row = assertNotNull(dao.rows["a"])
         assertEquals("u", row.user)
         assertEquals(listOf(5L), row.points?.map { it.timestamp })
+    }
+
+    @Test
+    fun `an uploaded trail stays in My trails, a hike does not`() = runBlocking {
+        dao.rows["t"] = hike("t", 30).copy(trekId = TRAIL_TREK_ID)
+        dao.rows["h"] = hike("h", 30)
+        repository(FakeEngine { HttpStatusCode.Created }).syncNavigatorTrek()
+
+        assertNull(dao.rows["t"])                       // the recording goes, as a hike's does
+        assertEquals(30, trails.rows.value["t"]?.pointCount)
+        assertNull(trails.rows.value["h"])
+    }
+
+    @Test
+    fun `a failed trail upload is not kept yet`() = runBlocking {
+        dao.rows["t"] = hike("t", 30).copy(trekId = TRAIL_TREK_ID)
+        repository(FakeEngine { HttpStatusCode.InternalServerError }).syncNavigatorTrek()
+
+        assertEquals(30, dao.rows["t"]?.points?.size)
+        assertNull(trails.rows.value["t"])
     }
 }

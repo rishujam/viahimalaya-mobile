@@ -92,7 +92,10 @@ class TrailRecorderViewModel(
 
     fun start() = viewModelScope.launch {
         if (blockedByOther()) return@launch
-        val user = authRepository.getCurrentUser()?.email.orEmpty()
+        // The account id, not the email: an Apple account may share no email,
+        // and "My trails" finds a person's trails by it (trail API).
+        val profile = authRepository.getCurrentUser()
+        val user = profile?.uid?.ifBlank { null } ?: profile?.email.orEmpty()
         if (!recorder.startTrail(user)) blockedByOther()
         _state.update { it.copy(lostTrail = null) }
     }

@@ -65,3 +65,31 @@ fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         cos(lat1 * toRad) * cos(lat2 * toRad) * sin(dLon / 2) * sin(dLon / 2)
     return 2 * 6_371_000.0 * asin(sqrt(a.coerceIn(0.0, 1.0)))
 }
+
+/**
+ * A trail's length in km, counted as the recorder counts it: only fixes within
+ * [maxAccuracyM], and only steps of at least [minStepM] (shorter ones are GPS
+ * jitter while standing).
+ */
+fun trailKm(
+    points: List<com.via.himalaya.data.models.TrailPoint>,
+    maxAccuracyM: Double = 30.0,
+    minStepM: Double = 5.0,
+): Double {
+    var total = 0.0
+    var counted: com.via.himalaya.data.models.TrailPoint? = null
+    for (point in points) {
+        if ((point.acc ?: 0.0) > maxAccuracyM) continue
+        val previous = counted
+        if (previous == null) {
+            counted = point
+            continue
+        }
+        val step = distanceM(previous.lat, previous.lon, point.lat, point.lon)
+        if (step >= minStepM) {
+            total += step
+            counted = point
+        }
+    }
+    return total / 1000
+}

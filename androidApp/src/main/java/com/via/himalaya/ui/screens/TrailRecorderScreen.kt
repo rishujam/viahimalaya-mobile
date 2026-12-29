@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -102,6 +103,7 @@ fun TrailRecorderScreenRoot(
     viewModel: TrailRecorderViewModel,
     resume: Boolean,
     onBack: () -> Unit,
+    onOpenTrails: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -169,6 +171,7 @@ fun TrailRecorderScreenRoot(
         checks = checks,
         snackbar = snackbar,
         onBack = onBack,
+        onOpenTrails = onOpenTrails,
         onAllowLocation = ::askLocation,
         onAllowNotifications = ::askNotifications,
         onFixBattery = { openBatterySettings(context) },
@@ -239,6 +242,7 @@ private fun TrailRecorderScreen(
     checks: RecorderChecks,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
+    onOpenTrails: () -> Unit,
     onAllowLocation: () -> Unit,
     onAllowNotifications: () -> Unit,
     onFixBattery: () -> Unit,
@@ -262,6 +266,20 @@ private fun TrailRecorderScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+        }
+
+        // My trails. Hidden while recording, so the recording stays in front.
+        if (!state.recordingTrail) {
+            Surface(
+                modifier = Modifier.padding(12.dp).align(Alignment.TopEnd),
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 4.dp,
+            ) {
+                IconButton(onClick = onOpenTrails) {
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = "My trails")
+                }
             }
         }
 
@@ -512,5 +530,5 @@ private fun duration(ms: Long): String {
     return if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
 }
 
-private const val RECORDER_STYLE_URI = "mapbox://styles/mapbox/outdoors-v12"
+internal const val RECORDER_STYLE_URI = "mapbox://styles/mapbox/outdoors-v12"
 private const val HOLD_TO_STOP_MS = 3_000

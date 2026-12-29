@@ -48,4 +48,12 @@ sealed interface Route {
     @Serializable
     data class Recorder(val resume: Boolean = false) : Route
 
+    /** Recorder > My trails: the user's recorded trails. */
+    @Serializable
+    data object Trails : Route
+
+    /** One recorded trail on the map. */
+    @Serializable
+    data class Trail(val id: String) : Route
+
 }
