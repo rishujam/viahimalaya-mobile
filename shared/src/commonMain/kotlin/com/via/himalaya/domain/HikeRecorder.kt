@@ -56,7 +56,7 @@ data class HikeRecording(
 interface HikeKeepAlive {
     fun start(trekName: String)
 
-    /** The recording is working: push the watchdog on (Android's 10-minute alarm). */
+    /** The recording is working: push the watchdog on (Android's 5-minute alarm). */
     fun alive(kind: RecordingKind) {}
 
     /** The recording ended normally: the watchdog stands down. */

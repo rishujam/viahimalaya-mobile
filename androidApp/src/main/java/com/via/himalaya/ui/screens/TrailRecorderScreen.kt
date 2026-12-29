@@ -95,7 +95,7 @@ import java.util.Locale
 /**
  * Profile > Record a trail: a light map at the phone's position, a short check
  * of what keeps a recording alive, then Start. Once started the guide can put
- * the phone away; stopping takes a two-second hold, so a pocket cannot do it.
+ * the phone away; stopping takes a three-second hold, so a pocket cannot do it.
  */
 @Composable
 fun TrailRecorderScreenRoot(
@@ -411,7 +411,7 @@ private fun Stat(value: String, label: String) {
     }
 }
 
-/** Stops only after a two-second hold; letting go early cancels. */
+/** Stops only after a three-second hold; letting go early cancels. */
 @Composable
 private fun HoldToStopButton(onStop: () -> Unit) {
     val progress = remember { Animatable(0f) }
@@ -513,4 +513,4 @@ private fun duration(ms: Long): String {
 }
 
 private const val RECORDER_STYLE_URI = "mapbox://styles/mapbox/outdoors-v12"
-private const val HOLD_TO_STOP_MS = 2_000
+private const val HOLD_TO_STOP_MS = 3_000

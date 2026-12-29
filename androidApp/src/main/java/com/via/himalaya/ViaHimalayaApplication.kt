@@ -11,6 +11,8 @@ import com.via.himalaya.domain.NetworkMonitor
 import com.via.himalaya.domain.HikeKeepAlive
 import com.via.himalaya.domain.HikeRecorder
 import com.via.himalaya.domain.RecordingJournal
+import com.via.himalaya.domain.RecordingKind
+import com.via.himalaya.service.RecorderWatchdog
 import com.via.himalaya.service.AndroidHikeKeepAlive
 import com.via.himalaya.domain.PhotoStore
 import com.via.himalaya.domain.Tracker
@@ -66,6 +68,8 @@ class ViaHimalayaApplication : Application() {
             )
         }
 
+        alertOnCrashWhileRecording()
+
         // Normally queued by AppUpdatedReceiver straight after an update. Queued
         // here too, in case that broadcast never came (an app that was force
         // stopped does not get it); with nothing to upgrade the job ends at once.
@@ -103,6 +107,26 @@ class ViaHimalayaApplication : Application() {
                 "app_started",
                 mapOf("platform" to "android")
             )
+        }
+    }
+
+    /**
+     * A crash during a trail recording: show "Recording stopped - tap to resume"
+     * now instead of when the watchdog's alarm comes round. Wraps the handler
+     * already there (Crashlytics), which still gets every crash. A kill by
+     * Android runs no code, so that case is the alarm's alone.
+     */
+    private fun alertOnCrashWhileRecording() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                if (recorder.recording.value?.kind == RecordingKind.TRAIL) {
+                    RecorderWatchdog.showStopped(this)
+                }
+            } catch (_: Throwable) {
+                // Never stand in the way of the crash report.
+            }
+            previous?.uncaughtException(thread, error)
         }
     }
 

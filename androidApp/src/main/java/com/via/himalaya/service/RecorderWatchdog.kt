@@ -18,7 +18,7 @@ import org.koin.core.component.get
 
 /**
  * The trail recorder's dead man's alarm. While a trail records, an alarm is
- * kept 10 minutes ahead, pushed on each time the recorder says it is working
+ * kept 5 minutes ahead, pushed on each time the recorder says it is working
  * (about once a minute). If the app dies, nobody pushes it: it goes off, finds
  * nothing recording, and shows "Recording stopped - tap to resume".
  *
@@ -26,10 +26,14 @@ import org.koin.core.component.get
  * screen off the CPU sleeps and the recorder's own minute may not come round,
  * so the alarm also fires while all is well; it then finds the recording
  * running, wakes the location stream for a look, and is pushed on.
+ *
+ * Android delays an inexact alarm by up to about 3/4 of its delay (and more in
+ * deep sleep), so the alert comes about 5 to 9 minutes after a kill. A crash
+ * does not wait for it: [ViaHimalayaApplication] shows the alert at once.
  */
 object RecorderWatchdog {
 
-    private const val DELAY_MS = 10 * 60_000L
+    private const val DELAY_MS = 5 * 60_000L
     private const val CHANNEL_ID = "recorder_alerts"
     private const val STOPPED_ID = 1003
 
